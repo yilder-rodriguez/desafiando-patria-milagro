@@ -17,26 +17,26 @@ export function mat(color, extra = {}) {
   if (!cacheMat.has(k)) cacheMat.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.75, flatShading: true, ...extra }));
   return cacheMat.get(k);
 }
-function caja(w, h, d, m, x = 0, y = 0, z = 0) {
+export function caja(w, h, d, m, x = 0, y = 0, z = 0) {
   const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
   o.position.set(x, y, z);
   o.castShadow = true;
   return o;
 }
-function cil(rt, rb, h, m, x = 0, y = 0, z = 0, seg = 10) {
+export function cil(rt, rb, h, m, x = 0, y = 0, z = 0, seg = 10) {
   const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
   o.position.set(x, y, z);
   o.castShadow = true;
   return o;
 }
-function bola(r, m, x = 0, y = 0, z = 0, seg = 10) {
+export function bola(r, m, x = 0, y = 0, z = 0, seg = 10) {
   const o = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg - 2)), m);
   o.position.set(x, y, z);
   o.castShadow = true;
   return o;
 }
 /** pivote para articulaciones (brazos, piernas) */
-function articulacion(x, y, z, ...hijos) {
+export function articulacion(x, y, z, ...hijos) {
   const p = new THREE.Group();
   p.position.set(x, y, z);
   for (const h of hijos) p.add(h);
@@ -65,7 +65,7 @@ function texturaVueltiao() {
   return texVueltiao;
 }
 
-function sombreroVueltiao(escala = 1) {
+export function sombreroVueltiao(escala = 1) {
   const g = new THREE.Group();
   const m = new THREE.MeshStandardMaterial({ map: texturaVueltiao(), roughness: 0.9, flatShading: true });
   const ala = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * escala, 0.46 * escala, 0.04, 20, 1, false), m);

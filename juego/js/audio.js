@@ -1,7 +1,8 @@
 import { AJUSTES } from "./ajustes.js";
 /* =====================================================================
    DESAFIANDO A LA PATRIA MILAGRO — audio.js
-   Música (vallenato original hecho con Python) y efectos de sonido.
+   Música 100% colombiana y original hecha con Python: vallenato, cumbia,
+   champeta, salsa caleña, porro y joropo. y efectos de sonido.
    ===================================================================== */
 
 const ARCHIVOS = {
@@ -9,6 +10,12 @@ const ARCHIVOS = {
   vallenato: "audio/vallenato.mp3",
   vallenato_noche: "audio/vallenato_noche.mp3",
   vallenato_puya: "audio/vallenato_puya.mp3",
+  cumbia: "audio/cumbia.mp3",
+  cumbia_noche: "audio/cumbia_noche.mp3",
+  champeta: "audio/champeta.mp3",
+  salsa: "audio/salsa.mp3",
+  porro: "audio/porro.mp3",
+  joropo: "audio/joropo.mp3",
   gente: "audio/gente.mp3",
   grito1: "audio/grito1.mp3",
   grito2: "audio/grito2.mp3",
@@ -48,7 +55,7 @@ const ARCHIVOS = {
 
 export function crearAudio() {
   let ctx = null;
-  let maestro, busMusica;
+  let maestro, busMusica, duck;
   const buffers = {};
   let musica = null;
   let silencio = false;
@@ -61,7 +68,9 @@ export function crearAudio() {
     maestro.connect(ctx.destination);
     busMusica = ctx.createGain();
     busMusica.gain.value = 0.55 * (AJUSTES.musica ?? 0.7) / 0.7;
-    busMusica.connect(maestro);
+    // "duck": baja la música de fondo cuando estás cerca de un músico de la calle
+    duck = ctx.createGain();
+    busMusica.connect(duck).connect(maestro);
   };
 
   return {
@@ -147,6 +156,10 @@ export function crearAudio() {
         velocidad: (v) => f.playbackRate.setTargetAtTime(v, ctx.currentTime, 0.3),
         parar: () => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); f.stop(ctx.currentTime + 1); },
       };
+    },
+    /** 1 = música normal, 0.2 = casi apagada (cuando suena un músico cerca) */
+    atenuarMusica(f) {
+      if (duck) duck.gain.setTargetAtTime(f, ctx.currentTime, 0.25);
     },
     volumenMusica(v) {
       if (busMusica) busMusica.gain.setTargetAtTime(0.55 * v / 0.7, ctx.currentTime, 0.1);

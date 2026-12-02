@@ -40,6 +40,18 @@ Por todo el barrio hay **tiendas con letreros y toldos de rayas** ("Tienda Doña
 - **Vendedores** junto a sus carretas, saludando.
 - **Tráfico de verdad:** taxis, carros, busetas y chivas que voltean en las esquinas, **frenan si te les atraviesas y te pitan**. Si te alcanzan a rozar te mandan lejos y te quitan energía.
 
+### 🎶 Músicos de la calle
+En la plaza, los parques y la iglesia hay **cinco músicos** (personajes inventados, inspirados en los géneros, no en personas reales), cada uno tocando su música en vivo: se oye más fuerte al acercarte.
+- **El Juglar Vallenato**: sombrero vueltiao, pañuelo rojo y acordeón.
+- **La Cumbiambera**: pollera de colores y velas encendidas, girando.
+- **El Picotero**: su picó gigante de champeta con luces.
+- **El Llanero**: cuatro y sombrero llanero, zapateando joropo.
+- **El Salsero Caleño**: camisa de flores y pasos de salsa.
+
+Párate en su **aro morado** y oprime **X**: "toca una" y **todos los perseguidores cercanos se ponen a bailar** unos segundos. Así te salvas. Salen en el minimapa como puntos morados.
+
+<div align="center"><img src="docs/capturas/musicos.jpg" width="90%" alt="Los músicos de la calle" /></div>
+
 ### 🎯 El objetivo
 Recojan entre todos las **arepas** (la flecha y el minimapa te guían) y cuando estén todas se abre la **estación de TransMilenio**: lleguen sin que los atrapen.
 
@@ -100,9 +112,17 @@ El mirar con joystick tiene curva de respuesta (fino al apuntar, rápido a fondo
 
 <div align="center"><img src="docs/capturas/ajustes.jpg" width="70%" alt="Ajustes en la pausa" /></div>
 
-## 🎵 Música y sonido
-Todo está **hecho con código** (Python + NumPy), nada descargado:
-- **Vallenato original** al estilo de los clásicos: acordeón de 3 lengüetas, caja vallenata, guacharaca y bajo (un paseo alegre, una puya rápida y un son en menor para la noche). *Las canciones de Diomedes Díaz o de otros artistas tienen derechos de autor, por eso no van incluidas; esta música es propia y del mismo estilo.*
+## 🎵 Música 100% colombiana
+Toda la música es **colombiana y original**, hecha con código (Python + NumPy), nada descargado:
+- **Cumbia** (gaita, tambor alegre, llamador y guache): en el menú y en La Candelaria; una versión oscura para la medianoche.
+- **Salsa caleña** (clave, campana, congas, piano montuno, bajo tumbao y metales): en Chapinero.
+- **Porro sabanero** (banda pelayera con bombo, platillos, trompetas y bombardino): cuando se sueltan los toros.
+- **Vallenato** (paseo, son y puya): de noche, y la puya rápida cuando se abre la estación.
+- **Champeta** y **joropo llanero** (arpa, cuatro y maracas): los tocan los músicos de la calle.
+
+*No se usan canciones ni artistas reales (tienen derechos de autor). Todo es propio, al estilo de cada género.*
+
+**Efectos:**
 - **Saltos realistas:** raspón del tenis + el "¡jah!" del aliento + la ropa, y un golpe al caer.
 - Pasos en el andén, latidos, jadeo cuando te cansas, el pito del agente, el bramido del toro, el lamento de La Llorona y el golpe del susto.
 
@@ -138,7 +158,7 @@ El script crea el entorno de Python, instala lo necesario, prende el servidor y 
 |---|---|---|
 | **JavaScript** | `juego/js/` | El juego: Three.js (3D), modos, física, IA de los perseguidores, HUD |
 | **Python + FastAPI** | `servidor/main.py` | Servidor de salas por **WebSockets**: conecta los celulares con la pantalla |
-| **Python + NumPy** | `scripts/generar_sonidos.py` | **Vallenato original** (paseo, son y puya: acordeón, caja, guacharaca y bajo) y más de 35 efectos (gritos de la gente, pitos de carro, pasos, latidos…), todo sintetizado |
+| **Python + NumPy** | `scripts/generar_sonidos.py` | **Música colombiana original**: vallenato, cumbia, salsa caleña, porro, champeta y joropo, y más de 35 efectos (gritos de la gente, pitos de carro, pasos, latidos…), todo sintetizado |
 | **HTML5 / CSS3** | `juego/` | Portada, sala con QR, HUD y el control del celular |
 | **YAML** | `render.yaml` | Despliegue gratis en Render |
 | **Bash** | `scripts/iniciar.sh` | Prender todo con un comando |
@@ -164,6 +184,7 @@ juego/
     └── mundo/
         ├── bogota.js         ← la ciudad: zonas, tiendas, plaza, iglesia, torre, estación, lluvia
         ├── npc.js            ← gente en los andenes, vendedores y tráfico
+        ├── musicos.js        ← los 5 músicos de la calle (y el baile de los perseguidores)
         ├── personajes.js     ← jugador + 8 perseguidores en 3D
         ├── objetos.js        ← busetas, chivas, huecos, arepas, tinto…
         └── niveles.js        ← barrios, horas y quién persigue

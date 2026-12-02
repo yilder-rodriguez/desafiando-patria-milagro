@@ -11,6 +11,7 @@ import { NIVELES_ESCAPE } from "../mundo/niveles.js";
 import { crearJugadorFP } from "../fp/jugadorFP.js";
 import { crearPerseguidores } from "../fp/ia.js";
 import { crearTranseuntes, crearTrafico } from "../mundo/npc.js";
+import { crearMusicos } from "../mundo/musicos.js";
 
 const AJI_ESPERA = 12;
 
@@ -29,6 +30,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   let ultimaCuenta = null;
   let gente = null;
   let trafico = null;
+  let musicos = null;
 
   // ambiente sonoro
   const corazon = audio.bucle("latido");
@@ -116,6 +118,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     // la ciudad viva: gente en los andenes y carros en la calle
     gente = crearTranseuntes({ scene, mundo, cantidad: mundo.noche ? 45 : 110, lluvia: nivel.hora === "lluvia", audio });
     trafico = crearTrafico({ scene, mundo, cantidad: mundo.noche ? 12 : 20, noche: mundo.noche, audio });
+    musicos = crearMusicos({ scene, mundo, audio, hud });
 
     prepararMapa();
     hud.nivel(`Nivel ${idx + 1} · ${nivel.barrio}`, nivel.frase);
@@ -134,7 +137,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     arepas = [];
     gente?.destruir();
     trafico?.destruir();
-    gente = trafico = null;
+    musicos?.destruir();
+    gente = trafico = musicos = null;
     perseguidores?.destruir();
     mundo?.destruir();
   }
@@ -190,6 +194,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     // estación
     pinta(mundo.salida.x, mundo.salida.z, 6, mundo.estacion.abierta ? "#4cff7a" : "#c8102e");
     for (const a of arepas) if (!a.tomada) pinta(a.pos.x, a.pos.z, 4, "#ffb020");
+    for (const mu of musicos?.lista || []) pinta(mu.pos.x, mu.pos.z, 4, mu.espera > 0 ? "rgba(176,106,255,.4)" : "#b06aff");
     // perseguidores: solo se ven si te están persiguiendo (o buscando)
     for (const p of perseguidores.lista) {
       if (p.estado === "patrulla") continue;
@@ -287,6 +292,9 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       return;
     }
 
+    /* --- músicos de la calle (antes que los jugadores: el X cerca de ellos pide canción) --- */
+    if (estado !== "cuenta") musicos?.actualizar(dt, t, js, perseguidores);
+
     /* --- jugadores --- */
     const activos = [];
     for (const j of js) {
@@ -328,7 +336,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       }
 
       // X: echar ají a los ojos (aturde a los que estén enfrente)
-      if (c.oprimio("x") && j.aji <= 0) {
+      if (j.pidioCancion) j.pidioCancion = false;          // ese X fue para el músico
+      else if (c.oprimio("x") && j.aji <= 0) {
         j.aji = AJI_ESPERA;
         const n = perseguidores.aturdir(j.fp);
         audio.efecto("choque", 0.6, 1.6);
@@ -476,6 +485,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     estado = "estacion";
     audio.efecto("estacion", 1);
     audio.efecto("nivel", 0.7);
+    audio.musica("vallenato_puya");          // ¡a correr con puya!
     hud.mensaje("¡LA ESTACIÓN ESTÁ ABIERTA!", "Sigan la flecha y la luz verde. Ellos ahora corren más…", 4000);
     for (const p of perseguidores.lista) {
       p.cfg = { ...p.cfg, persigue: p.cfg.persigue * 1.12, vista: p.cfg.vista * 1.3 };
@@ -516,6 +526,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     get js() { return js; },
     get perseguidores() { return perseguidores; },
     get mundo() { return mundo; },
+    get musicos() { return musicos; },
     get estado() { return estado; },
     arepasPendientes: () => arepas.filter((a) => !a.tomada).map((a) => a.pos),
     destruir() {

@@ -16,10 +16,12 @@ const vacio = () => ({ lx: 0, ly: 0, rx: 0, ry: 0, ...Object.fromEntries(BOTONES
 
 /* ---------- teclado + mouse ---------- */
 const teclas = new Set();
+const recientes = new Set();      // teclas que se tocaron rapidito entre dos cuadros (para no perder el toque)
 let mouseX = 0;
 let mouseY = 0;
 window.addEventListener("keydown", (e) => {
   teclas.add(e.code);
+  recientes.add(e.code);
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
 });
 window.addEventListener("keyup", (e) => teclas.delete(e.code));
@@ -105,7 +107,7 @@ export class Control {
       this.ahora = a;
       this._giroJoystick(a.rx, a.ry, dt);
     } else {
-      const t = (c) => teclas.has(c);
+      const t = (c) => teclas.has(c) || recientes.has(c);
       this.ahora = {
         lx: (t("KeyD") ? 1 : 0) - (t("KeyA") ? 1 : 0),
         ly: (t("KeyW") ? 1 : 0) - (t("KeyS") ? 1 : 0),
@@ -119,6 +121,7 @@ export class Control {
       this.mirarX = mouseX * AJUSTES.sensMouse + this.ahora.rx * 700 * dt;
       this.mirarY = mouseY * AJUSTES.sensMouse - this.ahora.ry * 500 * dt;
       mouseX = mouseY = 0;
+      recientes.clear();
     }
     if (AJUSTES.invertirY) this.mirarY = -this.mirarY;
   }

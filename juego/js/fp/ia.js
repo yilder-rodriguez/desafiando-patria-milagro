@@ -278,10 +278,13 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
         if (p.aturdido > 0) {
           p.aturdido -= dt;
           p.vel = 0;
-          p.modelo.grupo.rotation.z = Math.sin(t * 20) * 0.08;
+          if (p.baila) p.rumbo += dt * 4;            // ¡se puso a bailar con la música!
           animar(p, t);
+          p.modelo.grupo.rotation.z = p.baila ? Math.sin(t * 9) * 0.18 : Math.sin(t * 20) * 0.08;
+          if (p.baila) p.modelo.grupo.position.y += Math.abs(Math.sin(t * 9)) * 0.25;
           continue;
         }
+        p.baila = false;
         p.modelo.grupo.rotation.z = 0;
 
         /* --- percepción: ¿a quién ve u oye? --- */
@@ -404,7 +407,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
     g.userData.yBase = 0;
     g.position.set(p.pos.x, p.modelo.flota ? 0.3 + Math.sin(t * 2) * 0.12 : 0, p.pos.z);
     g.rotation.y = p.rumbo;
-    p.modelo.animar(t, Math.min(1, p.vel / 4) + (p.embestida > 0 ? 0.5 : 0), p.aturdido > 0 ? "atrapado" : "corre");
+    p.modelo.animar(t, p.baila && p.aturdido > 0 ? 0.8 : Math.min(1, p.vel / 4) + (p.embestida > 0 ? 0.5 : 0), p.aturdido > 0 && !p.baila ? "atrapado" : "corre");
     p.ojos.scale.setScalar(p.estado === "persigue" ? 1.6 : 1);
   }
 

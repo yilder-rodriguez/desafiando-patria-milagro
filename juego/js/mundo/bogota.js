@@ -735,6 +735,7 @@ export function crearBogota(scene, cfg) {
     dinamicos: [],               // carros en movimiento (los llena el tráfico)
     rutasAnden,
     vendedores,
+    lugares: extras.map((e) => ({ tipo: e.tipo, x: e.x, z: e.z })),     // plaza, parques, iglesia, torre
     calles: { n: N, centro: centroCalle, ancho: CALLE },
     salida,
     estacion,

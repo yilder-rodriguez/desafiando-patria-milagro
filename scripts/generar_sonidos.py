@@ -721,6 +721,195 @@ MELODIA_PUYA = [("A4", .5), ("D5", .5), ("F#5", .5), ("E5", .5), ("D5", .5), ("C
 ACORDES_V.update({"D_": (["D4", "F#4", "A4"], "D2"), "A7": (["C#4", "E4", "G4"], "A2"), "G_": (["D4", "G4", "B4"], "G2")})
 
 
+# ----------------------------------------------------------------------------
+#  MÁS MÚSICA COLOMBIANA (todo original): champeta, salsa caleña, porro, joropo
+# ----------------------------------------------------------------------------
+def pulsada(f, dur, brillo=0.5, decaimiento=0.996):
+    """Cuerda pulsada (algoritmo Karplus-Strong): guitarra, cuatro, arpa."""
+    n = int(dur * SR)
+    periodo = max(2, int(SR / f))
+    buf = rng.uniform(-1, 1, periodo)
+    if brillo < 1:
+        buf = np.convolve(buf, np.ones(3) / 3, mode="same") * (1 - brillo) + buf * brillo
+    out = np.zeros(n)
+    for i in range(n):
+        out[i] = buf[i % periodo]
+        buf[i % periodo] = decaimiento * 0.5 * (buf[i % periodo] + buf[(i + 1) % periodo])
+    return out * envolvente(n, 0.002, min(0.05, dur * 0.3))
+
+
+def bombo(f=55):
+    t = tiempo(0.4)
+    return np.sin(2 * np.pi * (f + 90 * np.exp(-t * 35)) * t) * np.exp(-t * 9)
+
+
+def palmas():
+    t = tiempo(0.18)
+    x = np.zeros_like(t)
+    for k, d in enumerate((0, 0.008, 0.017)):
+        i = int(d * SR)
+        m = len(t) - i
+        x[i:] += pasa_altos(ruido(m), 1200) * np.exp(-np.arange(m) / SR * 40) * (0.6 if k else 1)
+    return x
+
+
+def campana(f=820):
+    t = tiempo(0.25)
+    return (np.sin(2 * np.pi * f * t) + 0.6 * np.sin(2 * np.pi * f * 1.48 * t)) * np.exp(-t * 18)
+
+
+def clave():
+    t = tiempo(0.08)
+    return np.sin(2 * np.pi * 2500 * t) * np.exp(-t * 70)
+
+
+def conga(tono=1.0, abierta=True):
+    t = tiempo(0.3)
+    f = 220 * tono
+    x = np.sin(2 * np.pi * (f + 40 * np.exp(-t * 60)) * t) * np.exp(-t * (14 if abierta else 40))
+    return x + pasa_altos(ruido(len(t)), 2000) * np.exp(-t * 80) * 0.3
+
+
+def metal(f, dur, brillo=1.0):
+    """Trompeta / trombón / clarinete sintético (diente de sierra filtrado)."""
+    t = tiempo(dur)
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t * 3, 0, 1)
+    fase = np.cumsum(f * vib) / SR
+    x = 2 * (fase % 1) - 1
+    x = paso_bajo_rapido(x, 1800 + 2500 * brillo)
+    return x * envolvente(len(t), 0.03, min(0.08, dur * 0.4))
+
+
+def piano(fs, dur):
+    t = tiempo(dur)
+    x = np.zeros_like(t)
+    for f in fs:
+        x += (np.sin(2 * np.pi * f * t) + 0.4 * np.sin(4 * np.pi * f * t) + 0.15 * np.sin(6 * np.pi * f * t)) * np.exp(-t * 4)
+    return x * envolvente(len(t), 0.003, 0.05)
+
+
+def melodia_en(x, melodia, negra, total, instrumento, vol):
+    t = 0.0
+    while t < total - 0.3:
+        for n, dur in melodia:
+            if t >= total - 0.3:
+                break
+            if n != "-":
+                mezclar_en(x, instrumento(nota(n), dur * negra * 0.95), t, vol)
+            t += dur * negra
+
+
+def champeta(bpm=104):
+    """Champeta (Cartagena / Barranquilla): bombo fuerte, guitarra africana aguda, bajo de picó."""
+    negra = 60 / bpm
+    prog = [("A2", ["A4", "C#5", "E5"]), ("D2", ["D5", "F#5", "A5"]), ("E2", ["E4", "G#4", "B4"]), ("A2", ["A4", "C#5", "E5"])]
+    compas = negra * 4
+    total = compas * len(prog) * 2
+    x = np.zeros(int((total + 3) * SR))
+    for v in range(2):
+        for i, (b, ac) in enumerate(prog):
+            t0 = (v * len(prog) + i) * compas
+            for k in range(4):
+                mezclar_en(x, bombo(50), t0 + k * negra, 1.0)
+                if k % 2:
+                    mezclar_en(x, palmas(), t0 + k * negra, 0.5)
+                mezclar_en(x, guache(True), t0 + k * negra + negra / 2, 0.35)
+            for k, (o, d) in enumerate(((0, .75), (.75, .25), (1.5, .5), (2, .75), (2.75, .25), (3.5, .5))):
+                mezclar_en(x, bajo(nota(b) * (1.5 if k == 3 else 1), d * negra), t0 + o * negra, 0.9)
+            # guitarra "soukous": arpegio rapidito en semicorcheas
+            for k in range(16):
+                f = nota(ac[[0, 1, 2, 1][k % 4]]) * (2 if k % 8 >= 6 else 1)
+                mezclar_en(x, pulsada(f, negra * 0.4, 0.9, 0.994), t0 + k * negra / 4, 0.22)
+    x = paso_bajo_rapido(x, 9000)
+    return loop_perfecto(reverb(normalizar(x), 1.0, 0.12), 1.0)
+
+
+def salsa(bpm=190):
+    """Salsa caleña: clave 2-3, campana, congas, piano montuno, bajo tumbao y metales."""
+    negra = 60 / bpm
+    prog = [("C", ["C4", "E4", "G4"], "C2"), ("F", ["F4", "A4", "C5"], "F2"), ("G", ["G4", "B4", "D5"], "G2"), ("C", ["C4", "E4", "G4"], "C2")]
+    compas = negra * 4
+    total = compas * len(prog) * 4
+    x = np.zeros(int((total + 3) * SR))
+    golpes_clave = [1, 2, 4, 5.5, 7]      # clave 2-3 en corcheas de dos compases (tiempos)
+    for v in range(4):
+        for i, (_, ac, raiz) in enumerate(prog):
+            t0 = (v * len(prog) + i) * compas
+            if i % 2 == 0:
+                for g in golpes_clave:
+                    mezclar_en(x, clave(), t0 + g * negra, 0.5)
+            for k in range(8):
+                mezclar_en(x, campana(820 if k % 2 == 0 else 650), t0 + k * negra / 2, 0.25)
+            mezclar_en(x, conga(1.0, False), t0 + negra * 1.5, 0.5)
+            mezclar_en(x, conga(1.0, True), t0 + negra * 3, 0.6)
+            mezclar_en(x, conga(1.35, True), t0 + negra * 3.5, 0.6)
+            # bajo tumbao: "y" del 2 y el 4
+            mezclar_en(x, bajo(nota(raiz), negra * 1.2), t0 + negra * 1.5, 1.0)
+            mezclar_en(x, bajo(nota(raiz) * 1.5, negra * 1.0), t0 + negra * 3, 0.9)
+            # piano montuno: síncopas
+            for o in (0, 0.5, 1.5, 2, 3, 3.5):
+                mezclar_en(x, piano([nota(n) for n in ac], negra * 0.4), t0 + o * negra, 0.18)
+    MELO = [("E5", 1), ("G5", 1), ("E5", .5), ("D5", .5), ("C5", 1), ("-", 1), ("A5", 1), ("G5", .5), ("F5", .5), ("D5", 1), ("-", 1),
+            ("B4", .5), ("D5", .5), ("G5", 1), ("F5", .5), ("D5", .5), ("B4", 1), ("-", 1), ("C5", .5), ("E5", .5), ("G5", 1), ("C6", 1), ("-", 2)]
+    melodia_en(x, MELO, negra, total, lambda f, d: metal(f, d, 1.0) + 0.5 * metal(f * 2 ** (-4 / 12), d, 0.7), 0.28)
+    x = paso_bajo_rapido(x, 10000)
+    return loop_perfecto(reverb(normalizar(x), 1.2, 0.15), 1.0)
+
+
+def porro(bpm=112):
+    """Porro sabanero (banda pelayera de la corraleja): bombo, platillos y metales."""
+    negra = 60 / bpm
+    prog = [("F", ["F3", "A3", "C4"], "F2"), ("C", ["E3", "G3", "C4"], "C2"), ("C", ["E3", "G3", "C4"], "C2"), ("F", ["F3", "A3", "C4"], "F2")]
+    compas = negra * 2
+    total = compas * len(prog) * 4
+    x = np.zeros(int((total + 3) * SR))
+    for v in range(4):
+        for i, (_, ac, raiz) in enumerate(prog):
+            t0 = (v * len(prog) + i) * compas
+            mezclar_en(x, bombo(60), t0, 1.0)
+            mezclar_en(x, bombo(60), t0 + negra * 1.5, 0.7)
+            for k in range(4):
+                mezclar_en(x, pasa_altos(ruido(int(0.15 * SR)), 5000) * np.exp(-tiempo(0.15) * 25), t0 + k * negra / 2, 0.25 if k % 2 else 0.12)
+            mezclar_en(x, metal(nota(raiz), negra * 0.8, 0.3), t0, 0.5)                       # bombardino/tuba
+            mezclar_en(x, metal(nota(raiz) * 1.5, negra * 0.6, 0.3), t0 + negra, 0.45)
+            for o in (0.5, 1.5):
+                mezclar_en(x, sum(metal(nota(n), negra * 0.3, 0.5) for n in ac) / 3, t0 + o * negra, 0.35)   # trombones
+    MELO = [("C5", .5), ("F5", .5), ("A5", 1), ("G5", .5), ("F5", .5), ("E5", 1), ("G5", 1), ("C5", 1), ("-", 1),
+            ("E5", .5), ("G5", .5), ("C6", 1), ("A5", .5), ("G5", .5), ("F5", 1), ("A5", .5), ("G5", .5), ("F5", 2), ("-", 1)]
+    melodia_en(x, MELO, negra, total, lambda f, d: metal(f, d, 1.2), 0.32)                     # trompetas
+    melodia_en(x, MELO, negra, total, lambda f, d: metal(f / 2, d, 0.6) * 0.6, 0.2)            # clarinete abajo
+    x = paso_bajo_rapido(x, 9500)
+    return loop_perfecto(reverb(normalizar(x), 1.4, 0.15), 1.0)
+
+
+def joropo(bpm=165):
+    """Joropo llanero: arpa, cuatro rasgueado y maracas, en 3/4 con sabor a llano."""
+    negra = 60 / bpm
+    prog = [("D", ["D4", "F#4", "A4"], "D2"), ("A", ["C#4", "E4", "A4"], "A1"), ("A", ["C#4", "E4", "A4"], "A1"), ("D", ["D4", "F#4", "A4"], "D2")]
+    compas = negra * 3
+    total = compas * len(prog) * 4
+    x = np.zeros(int((total + 3) * SR))
+    for v in range(4):
+        for i, (_, ac, raiz) in enumerate(prog):
+            t0 = (v * len(prog) + i) * compas
+            # bajo del arpa (bordoneo) en 1 y 3
+            mezclar_en(x, pulsada(nota(raiz), negra * 1.2, 0.4, 0.997), t0, 0.8)
+            mezclar_en(x, pulsada(nota(raiz) * 1.5, negra * 1, 0.4, 0.997), t0 + 2 * negra, 0.6)
+            # cuatro rasgueado
+            for k, o in enumerate((0, 1, 1.5, 2)):
+                for m, n in enumerate(ac):
+                    mezclar_en(x, pulsada(nota(n), negra * 0.5, 0.8, 0.993), t0 + o * negra + m * 0.008, 0.12)
+            # maracas
+            for k in range(6):
+                mezclar_en(x, guache(k % 2 == 0), t0 + k * negra / 2, 0.45)
+    # arpa: melodía rápida en corcheas (original)
+    MELO = [("A5", .5), ("F#5", .5), ("D5", .5), ("F#5", .5), ("A5", .5), ("D6", .5), ("C#6", .5), ("A5", .5), ("E5", .5), ("C#5", .5), ("E5", .5), ("A5", .5),
+            ("G5", .5), ("E5", .5), ("C#5", .5), ("E5", .5), ("G5", .5), ("B5", .5), ("A5", .5), ("F#5", .5), ("D5", .5), ("F#5", .5), ("A5", 1)]
+    melodia_en(x, MELO, negra, total, lambda f, d: pulsada(f, d * 1.6, 0.95, 0.996), 0.3)
+    x = paso_bajo_rapido(x, 10000)
+    return loop_perfecto(reverb(normalizar(x), 1.3, 0.16), 1.0)
+
+
 if __name__ == "__main__":
     print(f"Generando sonidos en {SALIDA} ...")
     sonidos = {
@@ -738,6 +927,9 @@ if __name__ == "__main__":
         "vallenato_puya": lambda: vallenato(136, ("D_", "D_", "A7", "A7", "G_", "D_", "A7", "D_"), MELODIA_PUYA),
         "grito1": lambda: grito(1.0), "grito2": lambda: grito(1.35), "grito3": lambda: grito(0.75),
         "bocina": bocina, "frenazo": frenazo, "motor": motor_carro, "gente": gente,
+        "cumbia": lambda: cumbia(100, melodia=MELODIA_FIESTA),
+        "cumbia_noche": lambda: cumbia(82, ("Am", "E", "Dm", "E"), melodia=MELODIA_MISTERIO, oscura=True),
+        "champeta": champeta, "salsa": salsa, "porro": porro, "joropo": joropo,
     })
     import sys
     solo = set(sys.argv[1:])

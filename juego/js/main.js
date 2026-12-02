@@ -161,7 +161,7 @@ async function irASala() {
   if (pantalla !== "portada" && pantalla !== "resultados") return;
   await audio.desbloquear();
   audio.efecto("clic", 0.7);
-  audio.musica("vallenato");
+  audio.musica("cumbia");
   pantalla = "sala";
   $("#portada").classList.add("oculto");
   $("#resultados").classList.add("oculto");
