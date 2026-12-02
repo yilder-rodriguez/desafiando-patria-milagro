@@ -49,7 +49,13 @@ export function crearTranseuntes({ scene, mundo, cantidad = 80, lluvia = false, 
     brazoI: parte(brazoGeo),
     brazoD: parte(brazoGeo),
     sombrilla: parte(new THREE.ConeGeometry(0.62, 0.28, 8).translate(0, 0, 0)),
+    // variedad: faldas, pelo largo, gorras y bolsos
+    falda: parte(new THREE.CylinderGeometry(0.17, 0.32, 0.5, 10, 1, true).scale(1, 1, 0.85)),
+    peloLargo: parte(new THREE.CapsuleGeometry(0.09, 0.28, 2, 6).scale(1.1, 1, 0.7)),
+    gorra: parte(new THREE.SphereGeometry(0.13, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1.05)),
+    bolso: parte(new THREE.BoxGeometry(0.22, 0.2, 0.08)),
   };
+  P.falda.material.side = THREE.DoubleSide;
 
   const gente = [];
   const color = new THREE.Color();
@@ -71,7 +77,11 @@ export function crearTranseuntes({ scene, mundo, cantidad = 80, lluvia = false, 
       empujon: new THREE.Vector3(),
       escala: 0.92 + Math.random() * 0.16,
       sombrilla: lluvia && !vendedor && Math.random() < 0.6,
+      mujer: Math.random() < 0.45,
+      gorra: Math.random() < 0.2,
+      bolso: Math.random() < 0.35,
     };
+    g.falda = g.mujer && Math.random() < 0.6;
     if (vendedor) {
       const v = mundo.vendedores[i - cantidad];
       g.pos.set(v.x, 0.18, v.z);
@@ -89,6 +99,11 @@ export function crearTranseuntes({ scene, mundo, cantidad = 80, lluvia = false, 
     P.piernaI.setColorAt(i, color.set(pant));
     P.piernaD.setColorAt(i, color.set(pant));
     P.sombrilla.setColorAt(i, color.set(pick(["#1a1a1a", "#e23b4e", "#2f80ed", "#ffd23f", "#2fbf6b"])));
+    P.falda.setColorAt(i, color.set(pick(["#8a2a4a", "#2a3a6a", "#1a1a20", "#c8a27a", "#5a2a6a", "#e23b4e"])));
+    P.pelo.getColorAt(i, color);
+    P.peloLargo.setColorAt(i, color);            // mismo color de pelo
+    P.gorra.setColorAt(i, color.set(pick(["#e23b4e", "#2f80ed", "#1a1a1a", "#ffd23f", "#f2f2f2"])));
+    P.bolso.setColorAt(i, color.set(pick(["#3a2414", "#d9367a", "#1a1a1a", "#c8a27a"])));
   }
   for (const m of Object.values(P)) m.instanceColor.needsUpdate = true;
   // solo el cuerpo y las piernas hacen sombra (se ve igual y es más liviano)
@@ -230,11 +245,13 @@ export function crearTranseuntes({ scene, mundo, cantidad = 80, lluvia = false, 
           poner(P.brazoI, i, -0.25, 1.47 + y, 0, -paso * 0.8);
           poner(P.brazoD, i, 0.25, 1.47 + y, 0, paso * 0.8);
         }
+        const ocultar = (mesh) => { m4.makeScale(0, 0, 0); mesh.setMatrixAt(i, m4); };
         if (g.sombrilla && g.miedo <= 0) poner(P.sombrilla, i, 0.2, 2.15, 0.05);
-        else {
-          m4.makeScale(0, 0, 0);
-          P.sombrilla.setMatrixAt(i, m4);
-        }
+        else ocultar(P.sombrilla);
+        if (g.falda) poner(P.falda, i, 0, 0.95 + y, 0); else ocultar(P.falda);
+        if (g.mujer) poner(P.peloLargo, i, 0, 1.55 + y, -0.07, 0.1); else ocultar(P.peloLargo);
+        if (g.gorra && !g.mujer && !g.vendedor) poner(P.gorra, i, 0, 1.74 + y, 0.01); else ocultar(P.gorra);
+        if (g.bolso) poner(P.bolso, i, g.mujer ? 0.24 : -0.24, 1.02 + y, 0); else ocultar(P.bolso);
       }
       for (const m of Object.values(P)) m.instanceMatrix.needsUpdate = true;
     },

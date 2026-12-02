@@ -177,7 +177,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
       const caja = new THREE.Box3().setFromObject(modelo.grupo);
       ojos.position.set(0, (caja.max.y - modelo.grupo.position.y) / cfg.escala - 0.22, 0.2);
     }
-    ojos.visible = noche || cfg.fantasma;
+    ojos.visible = (noche || cfg.fantasma) && !modelo.sinOjos;
     modelo.grupo.add(ojos);
     scene.add(modelo.grupo);
 

@@ -39,18 +39,43 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche, perf
 
   /* ---------- brazos en primera persona ---------- */
   const brazos = new THREE.Group();
-  const manga = mat(color);
+  // la manga es del color de la camiseta que escogiste en el celular
+  const manga = mat({ seleccion: "#ffd23f", color, blanca: "#f2f2f2", negra: "#1c1c22" }[perfil?.camiseta || "seleccion"] || color);
   const piel = mat("#c98e67");
+  // brazos redondeados: manga, muñeca con pulsera tricolor y mano con dedos
+  const mManga = new THREE.MeshStandardMaterial({ color: manga.color, roughness: 0.7 });
+  const mPiel = new THREE.MeshStandardMaterial({ color: piel.color, roughness: 0.6 });
   const hacerBrazo = (lado) => {
     const b = new THREE.Group();
-    const antebrazo = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.42), manga);
+    const antebrazo = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.32, 4, 12), mManga);
+    antebrazo.rotation.x = Math.PI / 2;
     antebrazo.position.z = -0.1;
-    const mano = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.07, 0.12), piel);
+    const muneca = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.08, 4, 10), mPiel);
+    muneca.rotation.x = Math.PI / 2;
+    muneca.position.z = -0.3;
+    const pulsera = new THREE.Group();
+    ["#ffd23f", "#2f80ed", "#e23b4e"].forEach((c, k) => {
+      const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.039, 0.007, 6, 16), mat(c));
+      anillo.position.z = -0.27 - k * 0.014;
+      pulsera.add(anillo);
+    });
+    // mano: palma + 4 dedos doblados + pulgar
+    const mano = new THREE.Group();
     mano.position.z = -0.37;
-    // pulsera tricolor
-    const pulsera = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.03), mat("#ffd23f"));
-    pulsera.position.z = -0.29;
-    b.add(antebrazo, mano, pulsera);
+    const palma = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), mPiel);
+    palma.scale.set(1.05, 0.65, 1.2);
+    mano.add(palma);
+    for (let k = 0; k < 4; k++) {
+      const dedo = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.04, 3, 6), mPiel);
+      dedo.position.set((k - 1.5) * 0.022, -0.012, -0.05);
+      dedo.rotation.x = Math.PI / 2 + 0.9;          // doblados como agarrando
+      mano.add(dedo);
+    }
+    const pulgar = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.035, 3, 6), mPiel);
+    pulgar.position.set(-lado * 0.045, 0.005, -0.02);
+    pulgar.rotation.set(Math.PI / 2, 0, -lado * 0.8);
+    mano.add(pulgar);
+    b.add(antebrazo, muneca, pulsera, mano);
     b.position.set(lado * 0.2, -0.24, -0.12);
     b.rotation.set(0.12, -lado * 0.12, 0);
     return b;

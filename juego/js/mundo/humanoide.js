@@ -37,16 +37,17 @@ function malla(g, m, x = 0, y = 0, z = 0) {
 /**
  * @param {object} o colores y tamaño
  *   tez, camisa, mangas ("larga"|"corta"), pantalon, zapatos, pelo ("corto"|"largo"|"calvo"), colorPelo, escala
+ *   mujer (cintura más fina, falda opcional), falda (color o null), material (para fantasmas)
  */
 export function crearHumanoide(o = {}) {
   const {
     tez = "#c08a5c", camisa = "#f2f2f2", mangas = "corta", pantalon = "#2a3a5a", zapatos = "#2a2a2a",
-    pelo = "corto", colorPelo = "#1a1410", escala = 1, grueso = 1,
+    pelo = "corto", colorPelo = "#1a1410", escala = 1, grueso = 1, mujer = false, falda = null, material = null, cejas = true,
   } = o;
   const g = new THREE.Group();
-  const mPiel = piel(tez);
-  const mCamisa = piel(camisa);
-  const mPant = piel(pantalon);
+  const mPiel = material || piel(tez);
+  const mCamisa = material || piel(camisa);
+  const mPant = material || piel(falda ? tez : pantalon);
   const mZap = piel(zapatos, { roughness: 0.5 });
 
   /* ---- piernas (cadera → rodilla → pie) ---- */
@@ -57,9 +58,11 @@ export function crearHumanoide(o = {}) {
     const rodilla = new THREE.Group();
     rodilla.position.y = -0.45;
     rodilla.add(malla(capsula(0.072 * grueso, 0.3), mPant, 0, -0.2, 0));
-    const pie = malla(new THREE.BoxGeometry(0.11, 0.08, 0.26), mZap, 0, -0.43, 0.05);
-    pie.geometry.translate(0, 0, 0);
+    const pie = malla(capsula(0.055, 0.15), mZap, 0, -0.43, 0.05);
+    pie.rotation.x = Math.PI / 2;
+    pie.scale.set(1, 1, 0.75);
     rodilla.add(pie);
+    rodilla.add(malla(new THREE.BoxGeometry(0.12, 0.025, 0.27), piel("#e8e4da"), 0, -0.475, 0.05));     // suela
     cadera.add(rodilla);
     cadera.userData.rodilla = rodilla;
     g.add(cadera);
@@ -70,10 +73,23 @@ export function crearHumanoide(o = {}) {
   const torso = new THREE.Group();
   torso.position.y = 1.0;
   const pecho = malla(capsula(0.17, 0.28), mCamisa, 0, 0.3, 0);
-  pecho.scale.set(1.25 * grueso, 1, 0.78 * grueso);
-  const cintura = malla(capsula(0.15, 0.06), mPant, 0, 0.02, 0);
-  cintura.scale.set(1.2 * grueso, 1, 0.8 * grueso);
+  pecho.scale.set((mujer ? 1.1 : 1.25) * grueso, 1, 0.78 * grueso);
+  const cintura = malla(capsula(0.15, 0.06), falda ? piel(falda) : mPant, 0, 0.02, 0);
+  cintura.scale.set((mujer ? 1.15 : 1.2) * grueso, 1, 0.8 * grueso);
   torso.add(pecho, cintura);
+  if (!material) {
+    // correa
+    const correa = malla(new THREE.CylinderGeometry(0.182, 0.182, 0.035, 16), piel("#2a1a10"));
+    correa.scale.set(1.2 * grueso, 1, 0.8 * grueso);
+    correa.position.y = 0.09;
+    torso.add(correa);
+  }
+  if (falda) {
+    // falda acampanada
+    const f = malla(new THREE.CylinderGeometry(0.17, 0.34, 0.5, 16, 1, true), piel(falda, { side: THREE.DoubleSide }), 0, -0.18, 0);
+    f.scale.z = 0.85;
+    torso.add(f);
+  }
   g.add(torso);
 
   /* ---- brazos (hombro → codo → mano) ---- */
@@ -105,7 +121,12 @@ export function crearHumanoide(o = {}) {
     cabeza.add(malla(esfera(0.011), piel("#1a1010"), lx * 0.042, 0.13, 0.117));
     cabeza.add(malla(esfera(0.028), mPiel, lx * 0.112, 0.1, 0));                               // orejas
   }
-  cabeza.add(malla(new THREE.BoxGeometry(0.06, 0.012, 0.01), piel("#7a3a3a"), 0, 0.035, 0.112));   // boca
+  cabeza.add(malla(new THREE.BoxGeometry(0.06, 0.012, 0.01), piel(mujer ? "#a8344a" : "#7a3a3a"), 0, 0.035, 0.112));   // boca
+  if (cejas) for (const lx of [-1, 1]) {
+    const ceja = malla(new THREE.BoxGeometry(0.045, 0.01, 0.012), piel(colorPelo), lx * 0.043, 0.165, 0.108);
+    ceja.rotation.z = -lx * 0.12;
+    cabeza.add(ceja);
+  }
   if (pelo !== "calvo") {
     const pel = malla(new THREE.SphereGeometry(0.122, 16, 10, 0, Math.PI * 2, 0, Math.PI * (pelo === "largo" ? 0.62 : 0.5)), piel(colorPelo, { roughness: 0.9 }), 0, 0.12, -0.008);
     pel.scale.set(0.98, 1.15, 1.02);
@@ -147,10 +168,11 @@ export function gorra(color, colorVisera = color) {
   const c = new THREE.Group();
   const m = piel(color);
   const copa = new THREE.Mesh(new THREE.SphereGeometry(0.128, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), m);
-  copa.position.y = 0.15;
-  copa.scale.set(1, 0.75, 1.05);
+  copa.position.y = 0.17;
+  copa.scale.set(1, 0.72, 1.05);
   const visera = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.015, 16, 1, false, -Math.PI / 2, Math.PI), piel(colorVisera));
-  visera.position.set(0, 0.155, 0.08);
+  visera.position.set(0, 0.18, 0.1);
+  visera.rotation.x = 0.12;
   visera.scale.set(1, 1, 1.1);
   c.add(copa, visera);
   c.traverse((o) => (o.castShadow = true));

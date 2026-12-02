@@ -52,6 +52,21 @@ Párate en su **aro morado** y oprime **X**: "toca una" y **todos los perseguido
 
 <div align="center"><img src="docs/capturas/musicos.jpg" width="90%" alt="Los músicos de la calle" /></div>
 
+### 🧍 Los personajes
+Todos tienen cuerpo redondeado, con rodillas y codos que se doblan al correr, cejas, nariz, orejas, correa y zapatos con suela:
+- **Policía** con chaleco fosforescente y bolillo, **agente de tránsito** pitando con el brazo arriba.
+- **Cobrador "gota a gota"** en una moto de verdad (rines, exhosto, farola y placa) agitando su libreta.
+- **Perro criollo** con collar rojo que jadea y menea la cola.
+- **Toro de corraleja** con cuernos curvos, ojos rojos, argolla, papada… y bota vapor por la nariz.
+- **La Llorona**: fantasma traslúcido con vestido largo, pelo negro y las manos en la cara, sollozando.
+- **La Patasola**: brinca en una sola pata, melena salvaje, garras y colmillos.
+- **El Mohán**: gigante peludo con barba blanca, sombrero de paja y su tabaco encendido.
+- **El Sombrerón**: capa larga, sombrero gigante con cinta roja y una cadena que arrastra.
+- **La gente de la calle**: hombres y mujeres con faldas, pelo largo, gorras y bolsos.
+- **Tus manos** en primera persona tienen dedos y una pulsera tricolor, y la manga es del color de tu camiseta.
+
+<div align="center"><img src="docs/capturas/personajes.jpg" width="95%" alt="Los personajes" /></div>
+
 ### 🫧 Espuma de carnaval contra los tombos
 Llevas una **lata de espuma de carnaval** (como en el Carnaval de Barranquilla). Con **X** les disparas a los perseguidores: cada espumazo los frena, y **tres seguidos los dejan ciegos** un buen rato. La lata tiene 12 chorros y se recarga sola. No le hace daño a nadie: solo quedan espumados. 🫧
 
