@@ -954,6 +954,30 @@ def noqueo():
     return x
 
 
+def polvora():
+    """Volador de diciembre a lo lejos: silbido que sube, ¡pum! y chispitas."""
+    x = np.zeros(int(2.6 * SR))
+    t = tiempo(0.7)
+    f = 900 + 1800 * t / 0.7
+    mezclar_en(x, np.sin(2 * np.pi * np.cumsum(f) / SR) * envolvente(len(t), 0.05, 0.1) * 0.12, 0, 1.0)
+    t2 = tiempo(1.6)
+    pum = np.sin(2 * np.pi * (45 + 90 * np.exp(-t2 * 14)) * t2) * np.exp(-t2 * 3.5)
+    pum += paso_bajo_rapido(ruido(len(t2)), 900) * np.exp(-t2 * 4) * 0.8
+    mezclar_en(x, pum, 0.72, 1.0)
+    chis = pasa_altos(ruido(len(t2)), 3500) * (rng.random(len(t2)) > 0.985) * np.exp(-t2 * 1.6)
+    mezclar_en(x, chis, 0.85, 0.5)
+    return reverb(normalizar(x), 2.2, 0.4)
+
+
+def mona():
+    """Campanitas de "¡salió la mona!" del álbum."""
+    x = np.zeros(int(1.0 * SR))
+    for k, n in enumerate(("C6", "E6", "G6", "C7")):
+        tt = tiempo(0.45)
+        mezclar_en(x, (np.sin(2 * np.pi * nota(n) * tt) + 0.3 * np.sin(4 * np.pi * nota(n) * tt)) * np.exp(-tt * 7), k * 0.08, 0.35)
+    return x
+
+
 if __name__ == "__main__":
     print(f"Generando sonidos en {SALIDA} ...")
     sonidos = {
@@ -976,6 +1000,7 @@ if __name__ == "__main__":
         "champeta": champeta, "salsa": salsa, "porro": porro, "joropo": joropo,
         "espuma": espuma, "plop": plop, "doctor": doctor,
         "cauchera": cauchera, "lanzar": lanzar, "explosion": explosion, "golpe": golpe, "noqueo": noqueo,
+        "polvora": polvora, "mona": mona,
     })
     import sys
     solo = set(sys.argv[1:])

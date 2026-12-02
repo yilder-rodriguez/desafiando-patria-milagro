@@ -156,7 +156,7 @@ function crearBuscador(grilla) {
 /* ---------------------------------------------------------------------
    Los perseguidores
    --------------------------------------------------------------------- */
-export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noche, alDetectar, alDerrotar }) {
+export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noche, alDetectar, alDerrotar, factorVel = 1, factorVida = 1 }) {
   const buscador = crearBuscador(mundo.grilla);
   const lista = [];
 
@@ -207,8 +207,8 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
     scene.add(estrellas);
     const p = {
       tipo, cfg, modelo, ojos, barra, rellenoBarra, estrellas,
-      vida: cfg.vida || 100,
-      vidaMax: cfg.vida || 100,
+      vida: Math.round((cfg.vida || 100) * factorVida),
+      vidaMax: Math.round((cfg.vida || 100) * factorVida),
       derrotado: 0,              // > 0: se está cayendo noqueado (segundos)
       verBarra: 0,
       pos: pos ? pos.clone() : mundo.puntoLibre(mundo.salida, 25),
@@ -330,7 +330,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
      */
     actualizar(dt, t, jugadores) {
       const capturas = [];
-      const vel = (b) => b * (0.85 + dificultad * 0.15);
+      const vel = (b) => b * (0.85 + dificultad * 0.15) * factorVel;
 
       for (const p of [...lista]) {
         p.sonido -= dt;

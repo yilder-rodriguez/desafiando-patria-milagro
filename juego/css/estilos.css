@@ -17,7 +17,7 @@
 html, body { height: 100%; overflow: hidden; background: var(--fondo); color: #fff; font-family: var(--ui); -webkit-font-smoothing: antialiased; user-select: none; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; background: none; }
 kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); border-bottom: 2px solid rgba(255,255,255,.25); font-family: var(--ui); font-size: .8em; }
-#lienzo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#lienzo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(1.12) contrast(1.05); }
 .oculto { display: none !important; }
 .pantalla { position: fixed; inset: 0; z-index: 10; }
 
@@ -279,3 +279,26 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); b
 .vista__aji .arma.activa.vacia { background: #e23b4e; color: #fff; }
 .vista.golpe .vista__mira { width: 18px; height: 18px; background: transparent; border-radius: 0; box-shadow: none;
   background: linear-gradient(45deg, transparent 44%, #ff3b30 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #ff3b30 44% 56%, transparent 56%); }
+
+/* ---------- álbum de monas ---------- */
+.album__nota { margin: 8px 0 0; opacity: .75; font-size: .75rem; }
+.album { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; padding: 0; }
+.album li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px;
+  background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.2); color: rgba(255,255,255,.5); text-align: center; aspect-ratio: 3 / 4; justify-content: center; }
+.album li span { font-size: 1.5rem; font-weight: 900; }
+.ayuda .album li b { display: block; width: auto; height: auto; border-radius: 0; font-size: .62rem; line-height: 1.1; color: inherit; }
+.album li.pegada { border: 2px solid #fff; color: #1a1a22; box-shadow: 0 4px 10px rgba(0,0,0,.35); transform: rotate(-1.5deg); }
+.album li.pegada:nth-child(even) { transform: rotate(1.5deg); }
+.album li i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .6rem; font-weight: 900; color: #c8102e; }
+
+/* ---------- pantalla de carga entre barrios ---------- */
+.cargando { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: radial-gradient(circle at 50% 40%, #1f2a5a, #080b18 70%); color: #fff; text-align: center; padding: 24px; }
+.cargando h2 { margin: 0; font-family: var(--titulo); font-weight: 400; font-size: clamp(1.8rem, 5vw, 3.4rem); color: var(--amarillo); text-shadow: 0 5px 0 #1a1a2e; }
+.cargando p { margin: 0; opacity: .85; max-width: 560px; }
+.cargando small { opacity: .7; max-width: 520px; }
+.cargando__bus { font-size: 3.4rem; animation: busCarga 1s ease-in-out infinite alternate; }
+.cargando__barra { width: min(420px, 80vw); height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+.cargando__barra i { display: block; height: 100%; width: 40%; border-radius: 6px; background: linear-gradient(90deg, #fcd116, #003893, #ce1126); animation: barraCarga 1.1s linear infinite; }
+@keyframes busCarga { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+@keyframes barraCarga { from { transform: translateX(-100%); } to { transform: translateX(260%); } }

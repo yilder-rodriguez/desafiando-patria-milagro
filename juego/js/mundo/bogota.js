@@ -289,6 +289,84 @@ function texturaGrafitis() {
   return aTextura(c, false);
 }
 /** plano vertical con UVs de una celda de un atlas */
+/** Vallas publicitarias de los techos (marcas inventadas): 8 filas */
+const VALLAS = [
+  ["TINTO EL MADRUGÓN", "el que despierta a Bogotá", "#5a3420", "#ffe9c7", "☕"],
+  ["AREPAS DOÑA ROSA", "con quesito, como debe ser", "#ffd23f", "#7a2e0e", "🫓"],
+  ["CHIVA TOURS", "rumba rodante · reserve ya", "#e23b4e", "#ffffff", "🚌"],
+  ["GASEOSA LA BACANA", "la más fría del barrio", "#c8102e", "#fff3d6", "🥤"],
+  ["ALMOJÁBANAS EL ROSAL", "recién salidas del horno", "#ff8a1a", "#3a1a06", "🥯"],
+  ["RADIO PARCHE 99.9", "vallenato y cumbia 24/7", "#1f8a4c", "#ffffff", "📻"],
+  ["BANCO DEL REBUSQUE", "su platica segura (casi)", "#1d4fa0", "#ffd23f", "💰"],
+  ["TEJO CLUB LA MECHA", "jueves de tejo y risas", "#2b2b30", "#ffd23f", "🎯"],
+];
+function texturaVallas() {
+  const [c, g] = lienzo(512, 1024);
+  VALLAS.forEach(([t, sub, fondo, color, icono], i) => {
+    const y = i * 128;
+    const grad = g.createLinearGradient(0, y, 0, y + 128);
+    grad.addColorStop(0, fondo);
+    grad.addColorStop(1, "rgba(0,0,0,.35)");
+    g.fillStyle = fondo; g.fillRect(0, y, 512, 128);
+    g.fillStyle = grad; g.fillRect(0, y, 512, 128);
+    g.fillStyle = "rgba(255,255,255,.15)"; g.fillRect(0, y, 512, 6);
+    g.fillStyle = "#f4f4f4"; g.fillRect(0, y + 120, 512, 8);
+    g.font = "64px sans-serif"; g.textBaseline = "middle"; g.textAlign = "center";
+    g.fillText(icono, 60, y + 62);
+    g.fillStyle = color; g.textAlign = "left";
+    g.font = `900 40px "Arial Black", Impact, sans-serif`;
+    g.fillText(t, 112, y + 48, 390);
+    g.font = `italic 600 24px sans-serif`;
+    g.fillText(sub, 114, y + 92, 386);
+  });
+  return aTextura(c, false);
+}
+/** bandera de Colombia: mitad amarillo, cuarto azul, cuarto rojo */
+function texturaBandera() {
+  const [c, g] = lienzo(64, 48);
+  g.fillStyle = "#fcd116"; g.fillRect(0, 0, 64, 24);
+  g.fillStyle = "#003893"; g.fillRect(0, 24, 64, 12);
+  g.fillStyle = "#ce1126"; g.fillRect(0, 36, 64, 12);
+  return aTextura(c, false);
+}
+/** ciclorruta verde con la bici pintada en blanco */
+function texturaCiclorruta() {
+  const [c, g] = lienzo(64, 512);
+  g.fillStyle = "#2f8a4e"; g.fillRect(0, 0, 64, 512);
+  for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; g.fillRect(Math.random() * 64, Math.random() * 512, 2, 2); }
+  g.fillStyle = "#f2f2f2"; g.fillRect(0, 0, 4, 512); g.fillRect(60, 0, 4, 512);
+  g.strokeStyle = "#f2f2f2"; g.lineWidth = 4;
+  g.save(); g.translate(32, 256); g.rotate(Math.PI / 2);
+  g.beginPath(); g.arc(-16, 6, 11, 0, 7); g.moveTo(27, 6); g.arc(16, 6, 11, 0, 7);
+  g.moveTo(-16, 6); g.lineTo(-4, -10); g.lineTo(12, -10); g.lineTo(16, 6); g.moveTo(-4, -10); g.lineTo(0, 6); g.lineTo(12, -10);
+  g.moveTo(-8, -16); g.lineTo(0, -16); g.moveTo(12, -10); g.lineTo(10, -18); g.lineTo(16, -18);
+  g.stroke(); g.restore();
+  g.beginPath(); g.moveTo(32, 120); g.lineTo(22, 150); g.lineTo(42, 150); g.fillStyle = "#f2f2f2"; g.fill();
+  g.fillRect(29, 150, 6, 30);
+  return aTextura(c, false);
+}
+/** tapa de alcantarilla */
+function texturaTapa() {
+  const [c, g] = lienzo(64, 64);
+  g.fillStyle = "#3b3b40"; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill();
+  g.strokeStyle = "#26262a"; g.lineWidth = 3;
+  g.beginPath(); g.arc(32, 32, 28, 0, 7); g.stroke();
+  g.lineWidth = 2;
+  for (let k = 10; k < 56; k += 7) { g.beginPath(); g.moveTo(k, 8); g.lineTo(k, 56); g.stroke(); g.beginPath(); g.moveTo(8, k); g.lineTo(56, k); g.stroke(); }
+  g.fillStyle = "#55555c"; g.font = "bold 10px sans-serif"; g.textAlign = "center"; g.fillText("EAAB", 32, 36);
+  return aTextura(c, false);
+}
+/** puntico suave (bombillos y pólvora) */
+function texturaPunto() {
+  const [c, g] = lienzo(64, 64);
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.25, "rgba(255,255,255,.85)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
 function planoAtlas(w, h, u0, v0, u1, v1) {
   const g = new THREE.PlaneGeometry(w, h);
   const uv = g.attributes.uv;
@@ -443,6 +521,9 @@ export function crearBogota(scene, cfg) {
   const geoGrafitis = [];
   const geoTroncos = [];
   const geoCopas = [];
+  const geoBanderas = [];
+  const geoVallas = [];
+  const geoFierros = [];          // astas, patas de vallas, bolardos (metal gris)
   const rutasAnden = [];           // manzanas por donde camina la gente
   const tiendas = [];              // puntos frente a tiendas (para vendedores)
 
@@ -485,6 +566,23 @@ export function crearBogota(scene, cfg) {
           if (lado === 2) { x = cx - nucleo / 2 + fondo / 2; z = cz + s + ancho / 2; w = fondo; d = ancho; }
           if (lado === 3) { x = cx + nucleo / 2 - fondo / 2; z = cz + s + ancho / 2; w = fondo; d = ancho; }
           mm.geos.push(cajaFachada(w - 0.05, alto, d - 0.05, x, alto / 2, z));
+          const largo = lado < 2 ? w : d;
+          // bandera de Colombia colgada del balcón (diciembre, fútbol, 20 de julio... siempre hay una)
+          if (alto > 6.5 && Math.random() < 0.11) {
+            const u = (Math.random() - 0.5) * (largo - 1.5);
+            const y = Math.min(alto - 1.2, 4.6 + Math.random() * 2.5);
+            const tela = new THREE.PlaneGeometry(1.15, 0.75).translate(0.62, -0.4, 0).rotateZ(-0.12).rotateY(-Math.PI / 2).translate(u, 0, 0);
+            geoBanderas.push(haciaCalle(tela, lado, x, y, z, w, d, 0));
+            geoFierros.push(haciaCalle(new THREE.BoxGeometry(0.04, 0.04, 1.35).translate(u, 0.02, 0.62), lado, x, y, z, w, d, 0));
+          }
+          // valla publicitaria en el techo de los edificios de concreto
+          if (e === "concreto" && alto < 26 && largo > 5.5 && Math.random() < 0.16) {
+            const f = (Math.random() * VALLAS.length) | 0;
+            const W = Math.min(largo - 0.8, 6.4);
+            geoVallas.push(haciaCalle(planoAtlas(W, 2.4, 0, 1 - (f + 1) / 8, 1, 1 - f / 8), lado, x, alto + 1.9, z, w, d, -0.55));
+            geoFierros.push(haciaCalle(new THREE.BoxGeometry(W + 0.1, 2.5, 0.08), lado, x, alto + 1.9, z, w, d, -0.65));
+            for (const px of [-W / 2 + 0.5, W / 2 - 0.5]) geoFierros.push(haciaCalle(new THREE.BoxGeometry(0.12, 0.8, 0.12).translate(px, 0, 0), lado, x, alto + 0.4, z, w, d, -0.65));
+          }
           if (e === "colonial") {
             // alero de teja de barro
             const alero = lado < 2 ? new THREE.BoxGeometry(w + 0.2, 0.25, 1.6) : new THREE.BoxGeometry(1.6, 0.25, d + 0.2);
@@ -558,6 +656,11 @@ export function crearBogota(scene, cfg) {
   porTrozos(raiz, geoToldos, new THREE.MeshStandardMaterial({ map: texturaToldos(), roughness: 0.8, side: THREE.DoubleSide }), { sombra: true });
   porTrozos(raiz, geoGrafitis, new THREE.MeshStandardMaterial({ map: texturaGrafitis(), roughness: 0.9, transparent: true, alphaTest: 0.05 }));
   porTrozos(raiz, geoTroncos, mat("#5a3a22"));
+  porTrozos(raiz, geoBanderas, new THREE.MeshStandardMaterial({ map: texturaBandera(), roughness: 0.9, side: THREE.DoubleSide }));
+  if (geoVallas.length) {
+    const tv = texturaVallas();
+    porTrozos(raiz, geoVallas, new THREE.MeshStandardMaterial({ map: tv, roughness: 0.5, ...(noche || cfg.hora === "atardecer" ? { emissive: 0xffffff, emissiveMap: tv, emissiveIntensity: noche ? 0.9 : 0.35 } : {}) }));
+  }
   porTrozos(raiz, geoCopas, mat(cfg.hora === "atardecer" ? "#4a6a2a" : "#3a7a35", { flatShading: true }), { sombra: true });
 
   /* ---------- lugares especiales ---------- */
@@ -632,13 +735,195 @@ export function crearBogota(scene, cfg) {
     raiz.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   }
 
+  /* ---------- ALUMBRADOS NAVIDEÑOS: guirnaldas de bombillos de lado a lado de la calle ---------- */
+  const COLORES_BOMBILLO = [0xff3344, 0x33ff66, 0xffc233, 0x3399ff];
+  const bombillos = COLORES_BOMBILLO.map(() => []);
+  const ptsGuirnaldas = [];
+  const decembrino = true;     // ¡es diciembre!
+  if (decembrino) {
+    const cruza = (a, b, caida, cada) => {
+      // cable con su barriga y bombillos repartidos
+      const n = Math.max(2, Math.round(a.distanceTo(b) / cada));
+      let prev = null;
+      for (let s = 0; s <= n; s++) {
+        const t = s / n;
+        const p = a.clone().lerp(b, t);
+        p.y -= Math.sin(t * Math.PI) * caida;
+        if (prev) ptsGuirnaldas.push(prev, p);
+        prev = p;
+        if (s > 0 && s < n) bombillos[(((s + Math.round(a.x + a.z)) % 4) + 4) % 4].push(p.clone().setY(p.y - 0.1));
+      }
+    };
+    const bordeCalle = CALLE / 2 + ANDEN;
+    for (let k = 0; k <= N; k++) {
+      const c = centroCalle(k);
+      for (let m = 0; m < N; m++) {
+        for (const off of [-7, 0, 7]) {
+          if (Math.random() < 0.2) continue;
+          const s = centroManzana(m) + off;
+          const y = 6.3 + Math.random() * 0.5;
+          cruza(new THREE.Vector3(c - bordeCalle, y, s), new THREE.Vector3(c + bordeCalle, y, s), 0.7, 0.75);
+          if (Math.random() < 0.8) cruza(new THREE.Vector3(s, y, c - bordeCalle), new THREE.Vector3(s, y, c + bordeCalle), 0.7, 0.75);
+        }
+      }
+    }
+    // árbol de Navidad gigante en la plaza
+    const plaza = extras.find((e) => e.tipo === "plaza");
+    if (plaza) {
+      const ax = plaza.x, az = plaza.z + 6.4;
+      const arbol = new THREE.Group();
+      const verdeArbol = mat("#1f5a32", { flatShading: true });
+      for (const [r, y, h] of [[2.6, 2.2, 3.4], [2.1, 4.2, 3], [1.5, 6, 2.6], [0.9, 7.6, 2]]) {
+        const cono = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), verdeArbol);
+        cono.position.y = y;
+        cono.castShadow = true;
+        arbol.add(cono);
+      }
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.8, 10), mat("#8a1c24"));
+      base.position.y = 0.4;
+      arbol.add(base);
+      const estrella = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+      estrella.position.y = 9.2;
+      estrella.scale.set(1, 1.3, 0.4);
+      arbol.add(estrella);
+      // regalos al pie
+      ["#e23b4e", "#2f80ed", "#ffd23f", "#2fbf6b"].forEach((col, i) => {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const r = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.6), mat(col));
+        r.position.set(Math.cos(a) * 1.9, 0.45, Math.sin(a) * 1.9);
+        r.rotation.y = a;
+        arbol.add(r);
+      });
+      arbol.position.set(ax, 0.2, az);
+      estaticos.add(arbol);
+      solido(ax, az, 3.4, 3.4, 9);
+      // espiral de bombillos alrededor del árbol
+      for (let s = 0; s < 150; s++) {
+        const t = s / 150;
+        const y = 0.9 + t * 7.6;
+        const r = 2.75 * (1 - t) + 0.25;
+        const a = t * Math.PI * 2 * 6;
+        bombillos[s % 4].push(new THREE.Vector3(ax + Math.cos(a) * r, y + 0.2, az + Math.sin(a) * r));
+      }
+    }
+    raiz.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ptsGuirnaldas), new THREE.LineBasicMaterial({ color: 0x1a2a1a })));
+  }
+  const geoBombillo2 = new THREE.IcosahedronGeometry(0.12, 0);
+  const matsBombillo = [];
+  const oB = new THREE.Object3D();
+  bombillos.forEach((lista, k) => {
+    if (!lista.length) return;
+    const m = new THREE.MeshBasicMaterial({ color: COLORES_BOMBILLO[k] });
+    matsBombillo.push(m);
+    const im = new THREE.InstancedMesh(geoBombillo2, m, lista.length);
+    lista.forEach((p, i) => { oB.position.copy(p); oB.updateMatrix(); im.setMatrixAt(i, oB.matrix); });
+    im.computeBoundingSphere();
+    raiz.add(im);
+  });
+  // brillito alrededor de cada bombillo de noche (puntos aditivos, una sola llamada de dibujo)
+  let halos = null;
+  if (noche || cfg.hora === "atardecer" || cfg.hora === "lluvia") {
+    const todos = bombillos.flat();
+    const pos = new Float32Array(todos.length * 3);
+    const col = new Float32Array(todos.length * 3);
+    const cc = new THREE.Color();
+    let i = 0;
+    bombillos.forEach((lista, k) => lista.forEach((p) => {
+      pos.set([p.x, p.y, p.z], i * 3);
+      cc.setHex(COLORES_BOMBILLO[k]);
+      col.set([cc.r, cc.g, cc.b], i * 3);
+      i++;
+    }));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    halos = new THREE.Points(g, new THREE.PointsMaterial({
+      size: noche ? 0.9 : 0.6, map: texturaPunto(), vertexColors: true, transparent: true, opacity: noche ? 0.55 : 0.3,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    raiz.add(halos);
+  }
+
+  /* ---------- PÓLVORA de diciembre en el cielo (de noche y al atardecer) ---------- */
+  let polvora = null;
+  if (noche || cfg.hora === "atardecer") {
+    const NB = 6, NPB = 110;
+    const pos = new Float32Array(NB * NPB * 3);
+    const col = new Float32Array(NB * NPB * 3);
+    const vel = new Float32Array(NB * NPB * 3);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    const puntos = new THREE.Points(g, new THREE.PointsMaterial({
+      size: 1.4, map: texturaPunto(), vertexColors: true, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, fog: false,
+    }));
+    puntos.frustumCulled = false;
+    raiz.add(puntos);
+    const PALETAS = [[1, 0.25, 0.3], [0.3, 1, 0.45], [1, 0.85, 0.25], [0.35, 0.6, 1], [1, 0.45, 1], [1, 1, 1]];
+    polvora = {
+      NB, NPB, pos, col, vel, g,
+      cohetes: Array.from({ length: NB }, () => ({ fase: "nada", t: 0, color: PALETAS[0], x: 0, y: 0, z: 0 })),
+      proximo: 2 + Math.random() * 3,
+      PALETAS,
+    };
+  }
+
+  /* ---------- CICLORRUTA pintada (una calle de norte a sur y otra de oriente a occidente) ---------- */
+  const CICLO = { v: 2, h: 6 };
+  {
+    const geos = [];
+    const lado = -(CALLE / 2 - 1.05);
+    for (let m = 0; m < N; m++) {
+      const s = centroManzana(m);
+      geos.push(new THREE.PlaneGeometry(1.5, MANZANA).rotateX(-Math.PI / 2).translate(centroCalle(CICLO.v) + lado, 0.025, s));
+      geos.push(new THREE.PlaneGeometry(1.5, MANZANA).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(s, 0.025, centroCalle(CICLO.h) + lado));
+    }
+    raiz.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: texturaCiclorruta(), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 })));
+  }
+
+  /* ---------- tapas de alcantarilla en la calle ---------- */
+  {
+    const geos = [];
+    for (let k = 0; k < 90; k++) {
+      const c = centroCalle((Math.random() * (N + 1)) | 0) + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 2.5);
+      const s = (Math.random() - 0.5) * (LIMITE * 2 - 10);
+      const [x, z] = Math.random() < 0.5 ? [c, s] : [s, c];
+      geos.push(new THREE.CircleGeometry(0.42, 14).rotateX(-Math.PI / 2).translate(x, 0.03, z));
+    }
+    porTrozos(raiz, geos, new THREE.MeshStandardMaterial({ map: texturaTapa(), metalness: 0.55, roughness: 0.45, transparent: true, alphaTest: 0.3 }));
+  }
+
+  /* ---------- bolardos en las esquinas ---------- */
+  {
+    const cuerpos = [];
+    const franjas = [];
+    const borde = MANZANA / 2 - 0.35;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const cx = centroManzana(i);
+      const cz = centroManzana(j);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        for (const dd of [1.7, 2.6]) {
+          for (const [x, z] of [[cx + sx * borde, cz + sz * (MANZANA / 2 - dd)], [cx + sx * (MANZANA / 2 - dd), cz + sz * borde]]) {
+            cuerpos.push(new THREE.CylinderGeometry(0.1, 0.13, 0.8, 7).translate(x, 0.58, z));
+            franjas.push(new THREE.CylinderGeometry(0.106, 0.112, 0.1, 7).translate(x, 0.82, z));
+          }
+        }
+      }
+    }
+    porTrozos(raiz, cuerpos, mat(cfg.estilo === "candelaria" ? "#8d8a84" : "#c9c4b8"));
+    porTrozos(raiz, franjas, mat("#ffcf2e"));
+  }
+  porTrozos(raiz, geoFierros, mat("#4a4a52", { metalness: 0.4, roughness: 0.6 }));
+
   /* ---------- carros parqueados, carretas de vendedores, bolsas ---------- */
   const coloresCarro = ["#c8102e", "#f2f2f2", "#2a2a30", "#ffd23f", "#2f80ed", "#8a8f99"];
   for (let k = 0; k <= N; k++) {
     for (let m = 0; m < N; m++) {
       if (Math.random() < 0.32) {
         const vertical = Math.random() < 0.5;
-        const c = centroCalle(k) + (Math.random() < 0.5 ? -1 : 1) * (CALLE / 2 - 1.2);
+        const ciclo = vertical ? k === CICLO.v : k === CICLO.h;
+        const c = centroCalle(k) + (ciclo || Math.random() < 0.5 ? 1 : -1) * (CALLE / 2 - 1.2);
         const s = centroManzana(m) + (Math.random() - 0.5) * 10;
         const x = vertical ? c : s;
         const z = vertical ? s : c;
@@ -651,6 +936,25 @@ export function crearBogota(scene, cfg) {
       }
     }
   }
+  /* ---------- PARADEROS del bus (techito, banca, vidrio y aviso) ---------- */
+  const paraderos = [];
+  for (let k = 0; k < 60 && paraderos.length < 9; k++) {
+    const r = rutasAnden[(Math.random() * rutasAnden.length) | 0];
+    const lado = (Math.random() * 4) | 0;
+    const u = (Math.random() < 0.5 ? -1 : 1) * 6.2;
+    const borde = MANZANA / 2 - 0.85;
+    const x = r.cx + (lado === 0 || lado === 1 ? u : lado === 2 ? -borde : borde);
+    const z = r.cz + (lado === 2 || lado === 3 ? u : lado === 0 ? -borde : borde);
+    if (chocaCon(solidos, x, z, 2.3) || paraderos.some((p) => Math.hypot(p.x - x, p.z - z) < 30)) continue;
+    const g = crearParadero(noche);
+    g.position.set(x, 0.18, z);
+    g.rotation.y = lado === 0 ? Math.PI : lado === 1 ? 0 : lado === 2 ? -Math.PI / 2 : Math.PI / 2;
+    estaticos.add(g);
+    const deLado = lado === 2 || lado === 3;
+    solido(x, z, deLado ? 1.2 : 3.6, deLado ? 3.6 : 1.2, 2.6);
+    paraderos.push({ x, z });
+  }
+
   /* ---------- ESCONDITES: canecas grandes y cabinas de teléfono en los andenes ---------- */
   const escondites = [];
   for (let k = 0; k < 26; k++) {
@@ -777,7 +1081,8 @@ export function crearBogota(scene, cfg) {
     }
   }
 
-  return {
+  const api = {
+    alPolvora: null,           // lo pone el modo de juego (para el sonido)
     sol,
     lejos: Math.max(235, scene.fog.far + 30),   // más allá no se ve nada: la cámara no dibuja
     solidos,
@@ -802,8 +1107,19 @@ export function crearBogota(scene, cfg) {
       return new THREE.Vector3(centroCalle(0), 0, centroCalle(0));
     },
     actualizar(t, centro) {
+      const dt = Math.min(0.1, Math.max(0, t - (tAnterior ?? t)));
+      tAnterior = t;
       estacion.animar(t);
       torre?.animar(t);
+      // bombillos: secuencia de "persecución" como los alumbrados de verdad
+      const fuerza = noche ? 1.9 : cfg.hora === "atardecer" || cfg.hora === "lluvia" ? 1.35 : 0.75;
+      const paso = Math.floor(t * 2.2);
+      matsBombillo.forEach((m, k) => {
+        const prendido = (paso + k) % 4 !== 0;
+        m.color.setHex(COLORES_BOMBILLO[k]).multiplyScalar(prendido ? fuerza : fuerza * 0.18);
+      });
+      if (halos) halos.material.opacity = (noche ? 0.55 : 0.3) * (0.85 + 0.15 * Math.sin(t * 6));
+      if (polvora) animarPolvora(polvora, dt, centro, api);
       // la sombra del sol sigue a los jugadores
       sol.position.set(centro.x - 40, 60, centro.z + 25);
       sol.target.position.set(centro.x, 0, centro.z);
@@ -820,6 +1136,7 @@ export function crearBogota(scene, cfg) {
       }
     },
     destruir() {
+      api.alPolvora = null;
       scene.remove(raiz);
       scene.onBeforeRender = () => {};
       if (entorno) { scene.environment = null; entorno.dispose(); }
@@ -837,6 +1154,89 @@ export function crearBogota(scene, cfg) {
       if (lluvia) { lluvia.geometry.dispose(); lluvia.material.dispose(); }
     },
   };
+  let tAnterior = null;
+  return api;
+}
+
+/** cohetes: suben silbando, explotan en una bola de chispas que cae y se apaga */
+function animarPolvora(P, dt, centro, api) {
+  P.proximo -= dt;
+  if (P.proximo <= 0) {
+    P.proximo = 1.6 + Math.random() * 4;
+    const libre = P.cohetes.find((c) => c.fase === "nada");
+    if (libre) {
+      const a = Math.random() * Math.PI * 2;
+      const d = 45 + Math.random() * 55;
+      Object.assign(libre, {
+        fase: "sube", t: 0, color: P.PALETAS[(Math.random() * P.PALETAS.length) | 0],
+        x: centro.x + Math.cos(a) * d, y: 4, z: centro.z + Math.sin(a) * d, alto: 30 + Math.random() * 22,
+      });
+      api.alPolvora?.(new THREE.Vector3(libre.x, 30, libre.z));
+    }
+  }
+  const { pos, col, vel, NPB } = P;
+  P.cohetes.forEach((c, b) => {
+    const i0 = b * NPB;
+    if (c.fase === "nada") return;
+    c.t += dt;
+    if (c.fase === "sube") {
+      c.y = 4 + (c.alto - 4) * Math.min(1, c.t / 0.72);
+      for (let i = 0; i < NPB; i++) {
+        pos.set([c.x, c.y - (i % 6) * 0.5, c.z], (i0 + i) * 3);
+        const f = i % 6 === 0 ? 1 : 0.25 / ((i % 6) + 1);
+        col.set([1 * f, 0.8 * f, 0.5 * f], (i0 + i) * 3);
+      }
+      if (c.t >= 0.72) {
+        c.fase = "explota"; c.t = 0;
+        const fuerza = 9 + Math.random() * 6;
+        for (let i = 0; i < NPB; i++) {
+          // dirección al azar en una esfera
+          const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+          const v = fuerza * (0.75 + Math.random() * 0.25);
+          vel.set([r * Math.cos(th) * v, u * v, r * Math.sin(th) * v], (i0 + i) * 3);
+          pos.set([c.x, c.y, c.z], (i0 + i) * 3);
+        }
+      }
+    } else {
+      const vida = Math.max(0, 1 - c.t / 2.4);
+      const k = Math.pow(0.35, dt);
+      for (let i = 0; i < NPB; i++) {
+        const j = (i0 + i) * 3;
+        vel[j] *= k; vel[j + 1] = vel[j + 1] * k - 6 * dt; vel[j + 2] *= k;
+        pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
+        const brillo = vida * vida * (Math.random() < 0.15 ? 1.6 : 1);
+        col[j] = c.color[0] * brillo; col[j + 1] = c.color[1] * brillo; col[j + 2] = c.color[2] * brillo;
+      }
+      if (vida <= 0) {
+        c.fase = "nada";
+        col.fill(0, i0 * 3, (i0 + NPB) * 3);
+      }
+    }
+  });
+  P.g.attributes.position.needsUpdate = true;
+  P.g.attributes.color.needsUpdate = true;
+}
+
+/** paradero del bus: techo, vidrio de atrás, banca y aviso azul (la calle queda hacia +z) */
+function crearParadero(noche) {
+  const g = new THREE.Group();
+  const metal = mat("#2b3a55", { metalness: 0.5, roughness: 0.4 });
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  add(new THREE.BoxGeometry(3.8, 0.12, 1.5), metal, 0, 2.55, 0);
+  add(new THREE.BoxGeometry(3.8, 0.18, 0.08), mat("#1e88e5"), 0, 2.62, 0.74);
+  for (const x of [-1.75, 1.75]) add(new THREE.BoxGeometry(0.08, 2.5, 0.08), metal, x, 1.25, -0.55);
+  const vidrio = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.7, 0.04), new THREE.MeshStandardMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1 }));
+  vidrio.position.set(0, 1.35, -0.58);
+  g.add(vidrio);
+  add(new THREE.BoxGeometry(2.6, 0.08, 0.45), mat("#9aa3ad", { metalness: 0.6, roughness: 0.35 }), 0, 0.5, -0.3);
+  for (const x of [-1.1, 1.1]) add(new THREE.BoxGeometry(0.06, 0.45, 0.4), metal, x, 0.25, -0.3);
+  // panel lateral con publicidad (se prende de noche)
+  const tex = texturaTexto("🎄 FELIZ NAVIDAD", "#c8102e", "#ffffff", 512, 256);
+  add(new THREE.BoxGeometry(0.06, 1.7, 1.2), new THREE.MeshStandardMaterial({ map: tex, ...(noche ? { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.8 } : {}) }), 1.85, 1.35, -0.05);
+  // aviso de parada
+  add(new THREE.CylinderGeometry(0.04, 0.04, 2.9, 6), metal, -2.2, 1.45, 0.55);
+  add(new THREE.BoxGeometry(0.62, 0.62, 0.05), new THREE.MeshBasicMaterial({ map: texturaTexto("PARADA", "#1e5aa8", "#ffffff", 256, 256) }), -2.2, 2.65, 0.55);
+  return g;
 }
 
 /** une geometrías por trozos del mapa (cada trozo se puede recortar si no se ve) */

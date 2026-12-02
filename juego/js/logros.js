@@ -19,6 +19,8 @@ export const LOGROS = {
   tejista:      { icono: "💥", nombre: "¡Tejo campeón!",     texto: "Noquea a 2 o más con un solo tejo" },
   sindoctor:    { icono: "🏃", nombre: "Corre, Doctor",      texto: "Hazle tirar un tejo cerca a El Doctor para que huya" },
   berraco:      { icono: "🇨🇴", nombre: "¡Qué berraquera!",  texto: "Escapa de los 5 barrios de Bogotá" },
+  primeramona:  { icono: "📒", nombre: "¡Salió la mona!",   texto: "Encuentra tu primera mona del álbum" },
+  albumlleno:   { icono: "🏆", nombre: "Álbum lleno",        texto: "Consigue las 15 monas de Colombia" },
 };
 
 let ganados = {};

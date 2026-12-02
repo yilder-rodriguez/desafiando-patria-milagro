@@ -16,7 +16,8 @@ import { crearMusicos } from "../mundo/musicos.js";
 import { crearEspuma } from "../fp/espuma.js";
 import { crearArmas, ARMAS } from "../fp/armas.js";
 import { crearDoctor } from "../mundo/personajes.js";
-import { AJUSTES } from "../ajustes.js";
+import { AJUSTES, dificultadActual } from "../ajustes.js";
+import { monasDelNivel, pegarMona, crearMona3D, totalPegadas, MONAS } from "../album.js";
 import { compactar } from "../mundo/humanoide.js";
 
 
@@ -76,6 +77,19 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   let vozLibre = 0;                 // para que los policías no hablen todos a la vez
   let consejos = [];                // consejos del primer barrio
   let bus = null;                   // el TransMilenio que llega al final
+  let monas = [];                   // láminas del álbum escondidas en el barrio
+  let cronometro = 0;               // tiempo jugado en este barrio
+  let tiempoSalvo = null;           // cuándo llegó el primero a la estación
+  const dif = dificultadActual();   // fácil / normal / berraco (se fija al empezar)
+  const RECORDS = "patriaMilagro.tiempos";
+  const TIPS_CARGA = [
+    "💡 Escóndete en una caneca o cabina con X si te vienen pisando los talones",
+    "💡 El tejo explota: si caen dos con uno, logro asegurado",
+    "💡 Los músicos hacen bailar a los perseguidores: pídeles una canción con X",
+    "💡 Un tintico te llena la energía y te da turbo",
+    "💡 Las monas brillan morado: hay 3 en cada barrio",
+    "💡 Si atrapan a tu parcero, párate en su bandera para rescatarlo",
+  ];
 
   // ambiente sonoro
   const corazon = audio.bucle("latido");
@@ -85,7 +99,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
 
   /* estado de cada jugador que dura entre niveles */
   const js = jugadores.map((d, i) => ({
-    d, i, fp: null, vidas: 3, puntos: 0, arepas: 0, sustos: 0,
+    d, i, fp: null, vidas: dif.vidas, puntos: 0, arepas: 0, sustos: 0, monas: 0,
     fuera: false, salvo: false, invencible: 0, susto: 0, cazador: null, flash: 0, sangre: 0,
     arma: 0, municion: ARMAS.map((a) => a.max), recargas: ARMAS.map(() => 0), cadencia: 0, espumazos: 0, noqueados: 0, golpe: 0,
     escondite: null, bandera: null, rescatando: 0, tintos: 0, sustosNivel: 0,
@@ -99,6 +113,13 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     nivel = NIVELES_ESCAPE[idx];
     limpiarNivel();
     mundo = crearBogota(scene, { estilo: nivel.estilo, hora: nivel.hora, renderer: motor.renderer });
+    // la pólvora de diciembre suena a lo lejos, del lado donde estalla
+    mundo.alPolvora = (p) => {
+      const f = js.find((j) => j.fp && !j.fuera)?.fp;
+      if (!f) return;
+      const ang = Math.atan2(p.x - f.pos.x, p.z - f.pos.z) - (f.yaw + Math.PI);
+      audio.efecto3d("polvora", 0.32, -Math.sin(ang) * 0.8, 0.85 + Math.random() * 0.3);
+    };
 
     // punto de salida de los jugadores: lejos de la estación
     const inicio = mundo.puntoLibre(mundo.salida, LIMITE * 1.15);
@@ -165,6 +186,17 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       tintos.push({ g, pos: p, espera: 0 });
     }
 
+    // monas del álbum: lejitos del inicio, para premiar al que explora
+    monas = monasDelNivel(idx).map((m) => {
+      const p = mundo.puntoLibre(inicio, 55);
+      const g = crearMona3D(m);
+      g.position.set(p.x, 1.3, p.z);
+      scene.add(g);
+      return { m, g, pos: p, tomada: false };
+    });
+    cronometro = 0;
+    tiempoSalvo = null;
+
     // consejos en el primer barrio
     consejos = idx === 0 ? [
       [1.5, "🫓 Sigue la flecha amarilla: lleva a la arepa más cercana"],
@@ -172,11 +204,13 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       [12, "🎯 La cauchera duele más y 💥 el tejo explota: ¡noquéalos!"],
       [16, "☕ Los tintos te llenan la energía y te dan turbo"],
       [24, "🎶 Busca los aros morados: los músicos hacen bailar a los tombos"],
+      [34, "📒 Hay 3 monas del álbum escondidas: búscalas por el brillo morado"],
     ] : [];
 
     // perseguidores, lejos de los jugadores
     perseguidores = crearPerseguidores({
       scene, mundo, tipos: nivel.tipos, dificultad: nivel.dificultad, audio, noche: mundo.noche,
+      factorVel: dif.vel, factorVida: dif.vida,
       alDerrotar: (p) => {
         // los de El Doctor no vuelven; los demás regresan en 45 s
         if (!p.refuerzo) reapariciones.push({ tipo: p.tipo, t: 45 });
@@ -207,7 +241,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     luzDoctor = new THREE.SpotLight(0xfff2d0, 0, 25, 0.45, 0.5, 1.2);
     luzDoctor.position.set(0, -50, 0);
     scene.add(luzDoctor, luzDoctor.target);
-    proximoDoctor = 45 + Math.random() * 25;
+    proximoDoctor = (45 + Math.random() * 25) * dif.doctor;
 
     prepararMapa();
     hud.nivel(`Nivel ${idx + 1} · ${nivel.barrio}`, nivel.frase);
@@ -225,6 +259,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     arepas = [];
     for (const tz of tintos) scene.remove(tz.g);
     tintos = [];
+    for (const m of monas) scene.remove(m.g);
+    monas = [];
     for (const j of js) { if (j.bandera) scene.remove(j.bandera.g); j.bandera = null; }
     if (bus) { scene.remove(bus.g); bus = null; }
     gente?.destruir();
@@ -384,8 +420,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
      BUCLE
      ===================================================================== */
   function actualizar(dt, t) {
+    if (estado === "cargando") return;         // armando el siguiente barrio
     reloj += dt;
     cuadro++;
+    if (estado === "jugando" || estado === "estacion") cronometro += dt;
 
     for (const j of js) {
       j.d.control.actualizar(dt);
@@ -403,7 +441,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     }
 
     if (estado === "superado" && reloj > 5) {
-      if (nivelIdx + 1 < NIVELES_ESCAPE.length) cargarNivel(nivelIdx + 1);
+      if (nivelIdx + 1 < NIVELES_ESCAPE.length) pasarAlSiguiente();
       else terminar("victoria");
       return;
     }
@@ -564,9 +602,25 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         }
       }
 
+      // ¡una mona del álbum!
+      for (const mo of monas) {
+        if (mo.tomada || Math.hypot(mo.pos.x - j.fp.pos.x, mo.pos.z - j.fp.pos.z) > 1.6) continue;
+        mo.tomada = true;
+        scene.remove(mo.g);
+        j.monas++;
+        const nueva = pegarMona(mo.m.id);
+        j.puntos += nueva ? 250 : 100;
+        audio.efecto("mona", 0.9);
+        red?.vibrar(j.d.id, 80);
+        hud.aviso(j.i, `${mo.m.icono} ${nueva ? "¡MONA NUEVA!" : "¡Repetida!"}`, `${mo.m.nombre} · álbum ${totalPegadas()}/${MONAS.length} · +${nueva ? 250 : 100}`, 2600);
+        ganarLogro("primeramona", j.d.nombre);
+        if (totalPegadas() === MONAS.length) ganarLogro("albumlleno", j.d.nombre);
+      }
+
       // ¿llegó a la estación?
       if (mundo.estacion.abierta && Math.abs(j.fp.pos.x - (mundo.salida.x - 3)) < 3.2 && Math.abs(j.fp.pos.z - mundo.salida.z) < 7.5) {
         j.salvo = true;
+        if (tiempoSalvo === null) tiempoSalvo = cronometro;
         j.puntos += 500 + j.vidas * 100;
         j.fp.modelo.grupo.visible = false;
         audio.efecto("estacion", 0.9);
@@ -698,6 +752,12 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       }
       tz.g.rotation.y += dt * 1.5;
       tz.g.position.y = 1.0 + Math.sin(t * 2.5 + tz.pos.x) * 0.12;
+    }
+    for (const mo of monas) {
+      if (mo.tomada) continue;
+      mo.g.userData.lamina.rotation.y += dt * 2.2;
+      mo.g.userData.aro.rotation.set(Math.PI / 2 + Math.sin(t * 1.7) * 0.3, 0, t);
+      mo.g.position.y = 1.3 + Math.sin(t * 2 + mo.pos.z) * 0.15;
     }
     // consejos del primer barrio
     while (consejos.length && estado !== "cuenta" && reloj - 3.6 > consejos[0][0]) {
@@ -970,7 +1030,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       nuevo.aturdido = 1.2;          // arrancan después de que él hable
       nuevo.refuerzo = 70;           // segundos antes de irse
     }
-    proximoDoctor = 75 + Math.random() * 45;
+    proximoDoctor = (75 + Math.random() * 45) * dif.doctor;
   }
 
   function quitarDoctor() {
@@ -1004,11 +1064,43 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     bus = { g, t: 0 };
     audio.efecto3d("bocina", 0.7, 0, 0.8);
     audio.efecto("victoria", 0.8);
-    for (const j of js) if (j.salvo && j.vidas < 5) j.vidas++;
+    for (const j of js) if (j.salvo && j.vidas < Math.max(5, dif.vidas)) j.vidas++;
+    // récord de tiempo del barrio
+    let lineaTiempo = "";
+    if (tiempoSalvo !== null) {
+      let records = {};
+      try { records = JSON.parse(localStorage.getItem(RECORDS) || "{}"); } catch { /* */ }
+      const antes = records[nivelIdx];
+      const nuevo = !antes || tiempoSalvo < antes;
+      if (nuevo) {
+        records[nivelIdx] = tiempoSalvo;
+        try { localStorage.setItem(RECORDS, JSON.stringify(records)); } catch { /* */ }
+      }
+      lineaTiempo = `⏱️ ${reloj2(tiempoSalvo)}${nuevo ? (antes ? " · ¡NUEVO RÉCORD!" : "") : ` · récord ${reloj2(antes)}`}`;
+    }
     // los eliminados vuelven con 1 vida en el siguiente barrio (para que nadie se aburra)
     for (const j of js) if (j.fuera) { j.fuera = false; j.vidas = 1; }
     const sig = NIVELES_ESCAPE[nivelIdx + 1];
-    hud.mensaje("¡ESCAPARON!", sig ? `+1 vida · Siguiente: ${sig.barrio}` : "¡Sobrevivieron a toda Bogotá!", 4500);
+    hud.mensaje("¡ESCAPARON!", `${lineaTiempo ? lineaTiempo + " · " : ""}${sig ? `+1 vida · Siguiente: ${sig.barrio}` : "¡Sobrevivieron a toda Bogotá!"}`, 4500);
+  }
+
+  const reloj2 = (seg) => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, "0")}`;
+
+  /** pantalla de "cargando el siguiente barrio" mientras se arma la ciudad */
+  function pasarAlSiguiente() {
+    estado = "cargando";
+    const sig = NIVELES_ESCAPE[nivelIdx + 1];
+    const caja = document.getElementById("cargandoBarrio");
+    if (caja) {
+      caja.querySelector("h2").textContent = `Nivel ${nivelIdx + 2} · ${sig.barrio}`;
+      caja.querySelector("p").textContent = sig.frase || "";
+      caja.querySelector("small").textContent = TIPS_CARGA[(Math.random() * TIPS_CARGA.length) | 0];
+      caja.classList.remove("oculto");
+    }
+    // dos cuadros para que el navegador alcance a pintar la pantalla de carga
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      try { cargarNivel(nivelIdx + 1); } finally { caja?.classList.add("oculto"); }
+    }));
   }
 
   function terminar(resultado) {
@@ -1024,7 +1116,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       resultado,
       nivel: nivelIdx + 1,
       ciudad: nivel.barrio,
-      jugadores: js.map((j) => ({ nombre: j.d.nombre, color: j.d.color, puntos: j.puntos, detalle: `🫓 ${j.arepas} arepas · 😱 ${j.sustos} sustos` })),
+      jugadores: js.map((j) => ({ nombre: j.d.nombre, color: j.d.color, puntos: j.puntos, detalle: `🫓 ${j.arepas} arepas · 💫 ${j.noqueados} noqueados · 📒 ${j.monas} monas · 😱 ${j.sustos} sustos` })),
+      dificultad: `${dif.icono} ${dif.nombre}`,
     }), 1800);
   }
 
@@ -1039,6 +1132,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     doctorYa() { proximoDoctor = 0; },          // para probar desde la consola
     get estado() { return estado; },
     arepasPendientes: () => arepas.filter((a) => !a.tomada).map((a) => a.pos),
+    monasPendientes: () => monas.filter((m) => !m.tomada).map((m) => m.pos),
     destruir() {
       limpiarNivel();
       for (const j of js) j.fp?.destruir();

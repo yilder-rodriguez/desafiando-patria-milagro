@@ -24,6 +24,8 @@ const ARCHIVOS = {
   explosion: "audio/explosion.mp3",
   golpe: "audio/golpe.mp3",
   noqueo: "audio/noqueo.mp3",
+  polvora: "audio/polvora.mp3",
+  mona: "audio/mona.mp3",
   gente: "audio/gente.mp3",
   grito1: "audio/grito1.mp3",
   grito2: "audio/grito2.mp3",

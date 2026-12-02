@@ -94,8 +94,21 @@ Cuando atrapan a un amigo y se queda sin vidas, deja una **bandera de su color**
 ### 🚌 El TransMilenio llega por ustedes
 Cuando todos se suben a la estación, **llega el bus rojo articulado** a recogerlos antes de pasar al siguiente barrio.
 
+### 🎄 Bogotá decembrina
+Alumbrados navideños de lado a lado de las calles (los bombillos se prenden en secuencia), árbol de Navidad gigante en la plaza, pólvora en el cielo de noche y al atardecer, banderas de Colombia en los balcones, vallas en los techos con marcas inventadas, paraderos de bus, ciclorruta pintada, tapas de alcantarilla y bolardos en las esquinas.
+
+<img src="docs/capturas/navidad_plaza.jpg" width="49%" alt="Árbol de Navidad en la plaza" /> <img src="docs/capturas/alumbrados.jpg" width="49%" alt="Alumbrados en la calle" />
+
+### 📒 Álbum de monas
+Hay **3 monas escondidas en cada barrio** (15 en total: sombrero vueltiao, café, orquídea, cóndor, Monserrate, la chiva, la arepa, el tejo, la mochila wayuu, el acordeón, la silleta, Cartagena, Caño Cristales, la rana dorada y la ruana). Brillan morado. Las nuevas dan +250 y las repetidas +100. El álbum queda guardado y se ve en la sala.
+
+<div align="center"><img src="docs/capturas/album.jpg" width="60%" alt="Álbum de monas" /></div>
+
+### ⏱️ Récords y dificultad
+Cada barrio guarda tu mejor tiempo. En los ajustes eliges la dificultad: 🙂 Fácil (5 vidas, perseguidores más lentos), 😎 Normal (3 vidas) o 🔥 Berraco (2 vidas, más rápidos, más duros y El Doctor sale más seguido). Entre barrios sale una pantalla de carga con consejos.
+
 ### 🏅 Logros
-10 logros guardados en tu navegador ("Carnavalero", "¡No veo nada!", "Invisible", "Parcero de verdad", "¡Qué berraquera!"…). Al ganar uno sale un aviso arriba, y en la sala ves cuáles te faltan.
+15 logros guardados en tu navegador ("Carnavalero", "¡No veo nada!", "Invisible", "Parcero de verdad", "¡Qué berraquera!"…). Al ganar uno sale un aviso arriba, y en la sala ves cuáles te faltan.
 
 ### 🎩 Arma tu personaje
 Desde el celular, antes de unirte, escoges **sombrero** (vueltiao, gorra, llanero o nada) y **camiseta** (la de la **Selección** con el 10, tu color, blanca o negra). Así te ven tus amigos en el juego.

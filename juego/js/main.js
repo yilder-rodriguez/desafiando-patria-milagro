@@ -12,6 +12,7 @@ import { crearModoEscape } from "./modos/escape.js";
 import { NIVELES_ESCAPE } from "./mundo/niveles.js";
 import { montarPanelAjustes, alCambiarAjustes, AJUSTES } from "./ajustes.js";
 import { pintarLogros } from "./logros.js";
+import { pintarAlbum } from "./album.js";
 import {
   crearJugador, crearAgenteTransito, crearPerro, crearToro,
   crearLlorona, crearPatasola, crearSombreron, crearPolicia, crearDoctor, mat,
@@ -177,6 +178,7 @@ async function iniciar() {
 async function irASala() {
   if (pantalla !== "portada" && pantalla !== "resultados") return;
   pintarLogros($("#logrosSala"));
+  pintarAlbum($("#albumSala"));
   await audio.desbloquear();
   audio.efecto("clic", 0.7);
   audio.musica("cumbia");
@@ -316,6 +318,7 @@ function mostrarResultados(r) {
     ? "Escaparon de toda Colombia. ¡Qué berraquera!"
     : `Llegaron hasta el nivel ${r.nivel} · ${r.ciudad}`;
   if (r.resultado === "victoria") $("#resultadoSub").textContent = "Escaparon de toda Bogotá. ¡Qué berraquera!";
+  if (r.dificultad) $("#resultadoSub").textContent += ` · ${r.dificultad}`;
   $("#resultadoTitulo").textContent = r.resultado === "victoria" ? "¡LO LOGRARON! 🇨🇴" : "¡LOS ATRAPARON! 😱";
   // récord guardado en este navegador
   const mejor = Math.max(...r.jugadores.map((j) => j.puntos));
