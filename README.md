@@ -67,8 +67,23 @@ Todos tienen cuerpo redondeado, con rodillas y codos que se doblan al correr, ce
 
 <div align="center"><img src="docs/capturas/personajes.jpg" width="95%" alt="Los personajes" /></div>
 
-### 🫧 Espuma de carnaval contra los tombos
-Llevas una **lata de espuma de carnaval** (como en el Carnaval de Barranquilla). Con **X** les disparas a los perseguidores: cada espumazo los frena, y **tres seguidos los dejan ciegos** un buen rato. La lata tiene 12 chorros y se recarga sola. No le hace daño a nadie: solo quedan espumados. 🫧
+### 🫧🎯💥 Armas para enfrentar a los tombos y a las leyendas
+Con **X** disparas y con **RB** (o `R`, la ruedita del mouse, o `1` `2` `3`) cambias de arma. Todas son de caricatura, sin sangre:
+
+| Arma | Qué hace | Munición |
+|---|---|---|
+| 🫧 **Espuma de carnaval** | Chorro seguido que los frena y quita poquita vida; 3 espumazos seguidos los dejan ciegos | 12, se recarga rápido |
+| 🎯 **Cauchera** | Bolitas de pintura rápidas que duelen: ~3 o 4 tiros noquean a un policía | 15, se recarga sola |
+| 💥 **Tejo con mecha** | Se tira en curva y **¡PUM!** explota como en el tejo de verdad: noquea a varios a la vez y los empuja | 3, se recarga lento |
+
+Cada perseguidor tiene **barra de vida** (sale cuando le pegas). Cuando se le acaba queda **NOQUEADO**: se cae, le dan vueltas las estrellitas y desaparece en un "puf". Ganas puntos (más por el toro y las leyendas), pero **vuelve a los 45 segundos** por otro lado. Los policías que manda El Doctor no vuelven. Si le tiras un tejo cerca a El Doctor, **sale corriendo**. A la gente de la calle nunca se le hace daño: solo se asusta.
+
+<div align="center">
+<img src="docs/capturas/cauchera.jpg" width="49%" alt="Cauchera contra un policía" />
+<img src="docs/capturas/noqueo.jpg" width="49%" alt="Policía noqueado" />
+<img src="docs/capturas/espuma.jpg" width="49%" alt="Espumazo a un policía" />
+<img src="docs/capturas/doctor.jpg" width="49%" alt="Llega El Doctor" />
+</div>
 
 ### 🗑️ Escondites
 En los andenes hay **canecas de basura y cabinas de teléfono**. Párate al lado y oprime **X** para meterte: miras por una rendija mientras los perseguidores pasan de largo. Pero ojo: **si uno te vio entrar, va directo a sacarte**. Sales con X, A, B o moviendo el joystick.
@@ -151,7 +166,8 @@ Hasta **4 jugadores con pantalla dividida**. Cada uno usa lo que tenga:
 | Mirar | Celular: arrastrar el dedo · Mando: joystick derecho | Mouse |
 | Saltar | **A** / ✕ | `Espacio` |
 | Agacharse / deslizar | **B** / ○ | `C` |
-| Disparar espuma · esconderse · pedir canción a un músico | **X** / □ | `E` o clic |
+| Disparar · esconderse · pedir canción a un músico | **X** / □ | `E` o clic |
+| Cambiar de arma | **RB** / R1 · cruceta | `R`, ruedita o `1` `2` `3` |
 | Mirar atrás | **Y** / △ | `Q` o clic derecho |
 | Correr | **RT** / R2 · celular: joystick a fondo arriba | `Shift` |
 | Linterna | **LT** / L2 | `F` |

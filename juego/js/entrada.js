@@ -31,6 +31,8 @@ window.addEventListener("mousemove", (e) => {
 });
 const mouseBotones = new Set();
 window.addEventListener("mousedown", (e) => document.pointerLockElement && mouseBotones.add(e.button));
+// la ruedita del mouse cambia de arma
+window.addEventListener("wheel", (e) => { if (document.pointerLockElement && Math.abs(e.deltaY) > 4) recientes.add("Rueda"); }, { passive: true });
 window.addEventListener("mouseup", (e) => mouseBotones.delete(e.button));
 
 /* ---------- zona muerta del joystick ---------- */
@@ -116,7 +118,7 @@ export class Control {
         a: t("Space"), b: t("KeyC") || t("ControlLeft"), x: t("KeyE") || mouseBotones.has(0), y: t("KeyQ") || mouseBotones.has(2),
         lb: t("KeyZ"), rb: t("KeyR"), lt: t("KeyF"), rt: t("ShiftLeft"),
         select: t("Tab"), start: t("KeyP"),
-        arriba: t("Digit1"), abajo: t("Digit2"), izq: t("Digit3"), der: t("Digit4"),
+        arriba: t("Digit1"), abajo: t("Digit2"), izq: t("Digit3"), der: t("Digit4") || t("Rueda"),
       };
       this.mirarX = mouseX * AJUSTES.sensMouse + this.ahora.rx * 700 * dt;
       this.mirarY = mouseY * AJUSTES.sensMouse - this.ahora.ry * 500 * dt;

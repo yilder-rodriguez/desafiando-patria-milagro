@@ -76,7 +76,7 @@ function conectar(sala, nombre) {
     if (d.tipo === "estado") {
       $("#misVidas").textContent = d.fuera ? "" : "❤️".repeat(Math.max(0, d.vidas));
       $("#misPuntos").textContent = Number(d.puntos || 0).toLocaleString("es-CO");
-      $("#miEspuma").textContent = d.espuma != null ? `🫧${d.espuma}${d.turbo ? " ☕" : ""}` : "";
+      $("#miEspuma").textContent = d.arma ? `${d.arma}${d.municion}${d.turbo ? " ☕" : ""}` : "";
       $("#fuera").classList.toggle("oculto", !d.fuera);
     }
     if (d.tipo === "vibrar") vibrar(d.ms);

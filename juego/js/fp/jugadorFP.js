@@ -105,6 +105,35 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche, perf
   lata.position.set(-0.02, 0.05, -0.36);
   lata.scale.setScalar(0.62);
   brazoI.add(lata);
+  // CAUCHERA: horqueta de madera con caucho
+  const cauchera = new THREE.Group();
+  const madera = mat("#8a5a2b");
+  const mango = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.1, 6), madera);
+  cauchera.add(mango);
+  for (const lx of [-1, 1]) {
+    const brazo = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 0.08, 6), madera);
+    brazo.position.set(lx * 0.025, 0.08, 0);
+    brazo.rotation.z = -lx * 0.5;
+    cauchera.add(brazo);
+  }
+  const caucho = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.006, 0.006), mat("#e23b4e"));
+  caucho.position.y = 0.115;
+  cauchera.add(caucho);
+  cauchera.rotation.x = -0.4;
+  cauchera.position.set(0, 0.03, -0.4);
+  cauchera.scale.setScalar(1.1);
+  brazoI.add(cauchera);
+  // TEJO: disco de metal con la mecha roja
+  const tejo = new THREE.Group();
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.03, 14), mat("#8a8f99", { metalness: 0.7, roughness: 0.35 }));
+  const mechaT = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, 0.05), mat("#e23b4e"));
+  mechaT.position.y = 0.02;
+  tejo.add(disco, mechaT);
+  tejo.rotation.x = -1.1;
+  tejo.position.set(0, 0.04, -0.42);
+  brazoI.add(tejo);
+  cauchera.visible = tejo.visible = false;
+  const modelosArma = { espuma: lata, cauchera, tejo };
   brazos.traverse((o) => o.layers.set(10 + indice));
   camara.add(brazos);
 
@@ -138,6 +167,10 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche, perf
     quieto: false,         // puede mirar pero no moverse (cuenta regresiva)
     mirarHacia: null,      // Vector3: la cámara se voltea a ver algo (susto)
     retroceso: 0,          // empujoncito del brazo al disparar espuma
+    /** muestra en la mano el arma escogida */
+    ponerArma(id) {
+      for (const [k, m] of Object.entries(modelosArma)) m.visible = k === id;
+    },
     turbo: 0,              // segundos de "tinto": corres más y no te cansas
 
     colocar(p, yaw = 0) {
@@ -170,7 +203,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche, perf
       const largo = Math.min(1, Math.hypot(m.x, m.y));
 
       /* --- correr (RT o L3) con energía --- */
-      const quiereCorrer = (c.sostiene("rt") || c.sostiene("rb")) && m.y > 0.2 && !this.agachado;
+      const quiereCorrer = c.sostiene("rt") && m.y > 0.2 && !this.agachado;
       if (quiereCorrer && this.agachado) this.agachado = false;
       this.corriendo = quiereCorrer && !this.agotado && this.energia > 0;
       this.turbo = Math.max(0, this.turbo - dt);

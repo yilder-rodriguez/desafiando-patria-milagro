@@ -93,12 +93,18 @@ export function crearHud() {
         p.energia.parentElement.classList.toggle("oculta", d.energia == null);
       });
       poner(v, "agotado", Boolean(d.agotado), (x) => p.energia.parentElement.classList.toggle("agotado", x));
-      poner(v, "espuma", d.espuma ?? null, (x) => {
-        p.aji.hidden = x === null;
-        p.aji.textContent = `🫧 Espuma ${x}/${d.espumaMax} (X)`;
-        p.aji.classList.toggle("listo", x > 0);
-        p.aji.classList.toggle("vacia", x === 0);
+      const textoArmas = d.armas ? d.armas.map((a) => `${a.activa ? "[" : ""}${a.icono}${a.n}${a.activa ? "]" : ""}`).join(" ") : null;
+      poner(v, "armas", textoArmas, () => {
+        p.aji.hidden = !d.armas;
+        if (!d.armas) return;
+        p.aji.replaceChildren(...d.armas.map((a) => {
+          const el = document.createElement("span");
+          el.className = `arma${a.activa ? " activa" : ""}${a.n === 0 ? " vacia" : ""}`;
+          el.textContent = `${a.icono} ${a.n}`;
+          return el;
+        }));
       });
+      poner(v, "golpe", (d.golpe || 0) > 0, (x) => v.el.classList.toggle("golpe", x));
       poner(v, "linterna", Boolean(d.linterna), (x) => p.linterna.classList.toggle("on", x));
       poner(v, "atras", Boolean(d.atras), (x) => p.atras.classList.toggle("ver", x));
       poner(v, "fuera", Boolean(d.fuera), (x) => v.el.classList.toggle("fuera", x));

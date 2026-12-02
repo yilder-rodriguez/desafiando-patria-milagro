@@ -16,15 +16,15 @@ import { compactar } from "../mundo/humanoide.js";
 import { chocaCon } from "../mundo/bogota.js";
 
 export const TIPOS = {
-  policia:   { crear: crearPolicia,        nombre: "el Policía",            patrulla: 2.4, persigue: 5.6, vista: 30, oido: 1.1, sonido: "pito", escala: 1.05 },
-  agente:    { crear: crearAgenteTransito, nombre: "el Agente de Tránsito", patrulla: 2.2, persigue: 5.4, vista: 30, oido: 1.0, sonido: "pito", escala: 1.15 },
-  perro:     { crear: crearPerro,          nombre: "el Perro Callejero",    patrulla: 3.0, persigue: 6.3, vista: 18, oido: 1.6, sonido: "ladrido", escala: 1.6 },
-  moto:      { crear: crearCobradorMoto,   nombre: "el Cobrador en Moto",   patrulla: 3.5, persigue: 6.8, vista: 32, oido: 1.0, sonido: "moto", escala: 1.1 },
-  toro:      { crear: crearToro,           nombre: "el Toro",               patrulla: 2.0, persigue: 5.2, vista: 26, oido: 0.8, sonido: "bramido", escala: 1.25, embiste: true },
-  llorona:   { crear: crearLlorona,        nombre: "La Llorona",            patrulla: 1.8, persigue: 4.4, vista: 40, oido: 1.4, sonido: "lamento", escala: 1.2, fantasma: true },
-  patasola:  { crear: crearPatasola,       nombre: "La Patasola",           patrulla: 2.4, persigue: 6.0, vista: 26, oido: 1.2, sonido: "grunido", escala: 1.2 },
-  mohan:     { crear: crearMohan,          nombre: "El Mohán",              patrulla: 2.0, persigue: 5.3, vista: 28, oido: 1.1, sonido: "bramido", escala: 1.3 },
-  sombreron: { crear: crearSombreron,      nombre: "El Sombrerón",          patrulla: 1.8, persigue: 4.8, vista: 34, oido: 1.0, sonido: "lamento", escala: 1.3, teletransporta: true },
+  policia:   { crear: crearPolicia,        nombre: "el Policía",            patrulla: 2.4, persigue: 5.6, vista: 30, oido: 1.1, sonido: "pito", escala: 1.05, vida: 100 },
+  agente:    { crear: crearAgenteTransito, nombre: "el Agente de Tránsito", patrulla: 2.2, persigue: 5.4, vista: 30, oido: 1.0, sonido: "pito", escala: 1.15, vida: 80 },
+  perro:     { crear: crearPerro,          nombre: "el Perro Callejero",    patrulla: 3.0, persigue: 6.3, vista: 18, oido: 1.6, sonido: "ladrido", escala: 1.6, vida: 60 },
+  moto:      { crear: crearCobradorMoto,   nombre: "el Cobrador en Moto",   patrulla: 3.5, persigue: 6.8, vista: 32, oido: 1.0, sonido: "moto", escala: 1.1, vida: 130 },
+  toro:      { crear: crearToro,           nombre: "el Toro",               patrulla: 2.0, persigue: 5.2, vista: 26, oido: 0.8, sonido: "bramido", escala: 1.25, vida: 260, embiste: true },
+  llorona:   { crear: crearLlorona,        nombre: "La Llorona",            patrulla: 1.8, persigue: 4.4, vista: 40, oido: 1.4, sonido: "lamento", escala: 1.2, vida: 180, fantasma: true },
+  patasola:  { crear: crearPatasola,       nombre: "La Patasola",           patrulla: 2.4, persigue: 6.0, vista: 26, oido: 1.2, sonido: "grunido", escala: 1.2, vida: 160 },
+  mohan:     { crear: crearMohan,          nombre: "El Mohán",              patrulla: 2.0, persigue: 5.3, vista: 28, oido: 1.1, sonido: "bramido", escala: 1.3, vida: 240 },
+  sombreron: { crear: crearSombreron,      nombre: "El Sombrerón",          patrulla: 1.8, persigue: 4.8, vista: 34, oido: 1.0, sonido: "lamento", escala: 1.3, vida: 300, teletransporta: true },
 };
 
 /* ---------------------------------------------------------------------
@@ -156,7 +156,7 @@ function crearBuscador(grilla) {
 /* ---------------------------------------------------------------------
    Los perseguidores
    --------------------------------------------------------------------- */
-export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noche, alDetectar }) {
+export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noche, alDetectar, alDerrotar }) {
   const buscador = crearBuscador(mundo.grilla);
   const lista = [];
 
@@ -181,8 +181,36 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
     modelo.grupo.add(ojos);
     scene.add(modelo.grupo);
 
+    // barra de vida (sprites: siempre miran a la cámara de cada jugador)
+    const barra = new THREE.Group();
+    const fondoBarra = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x111111, depthTest: false, transparent: true, opacity: 0.8 }));
+    fondoBarra.scale.set(0.9, 0.11, 1);
+    const rellenoBarra = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x4cff7a, depthTest: false }));
+    rellenoBarra.center.set(0, 0.5);
+    rellenoBarra.position.x = -0.43;
+    rellenoBarra.scale.set(0.86, 0.075, 1);
+    rellenoBarra.renderOrder = 2;
+    fondoBarra.renderOrder = 1;
+    barra.add(fondoBarra, rellenoBarra);
+    barra.visible = false;
+    const cajaAlto = new THREE.Box3().setFromObject(modelo.grupo);
+    barra.userData.alto = cajaAlto.max.y + 0.35;
+    scene.add(barra);
+    // estrellitas de "noqueado"
+    const estrellas = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+      e.position.set(Math.cos(k * Math.PI / 2) * 0.35, 0, Math.sin(k * Math.PI / 2) * 0.35);
+      estrellas.add(e);
+    }
+    estrellas.visible = false;
+    scene.add(estrellas);
     const p = {
-      tipo, cfg, modelo, ojos,
+      tipo, cfg, modelo, ojos, barra, rellenoBarra, estrellas,
+      vida: cfg.vida || 100,
+      vidaMax: cfg.vida || 100,
+      derrotado: 0,              // > 0: se está cayendo noqueado (segundos)
+      verBarra: 0,
       pos: pos ? pos.clone() : mundo.puntoLibre(mundo.salida, 25),
       estado: "patrulla",
       objetivo: null,          // jugador que persigue
@@ -258,9 +286,35 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
 
   return {
     lista,
+    /**
+     * Le pega a un perseguidor. Devuelve true si quedó NOQUEADO.
+     * @param atacante jugador FP que le pegó (lo va a perseguir)
+     */
+    danar(p, cantidad, atacante, empujon = null) {
+      if (p.derrotado > 0) return false;
+      p.vida = Math.max(0, p.vida - cantidad);
+      p.verBarra = 4;
+      if (empujon && !chocaCon(mundo.solidos, p.pos.x + empujon.x, p.pos.z + empujon.z, 0.35)) p.pos.add(empujon);
+      if (p.vida <= 0) {
+        p.derrotado = 3.2;
+        p.estado = "patrulla";
+        p.embestida = 0;
+        p.baila = false;
+        p.aturdido = 0;
+        return true;
+      }
+      // se enoja y va por el que le pegó
+      if (atacante && p.aturdido <= 0) {
+        p.estado = "persigue";
+        p.objetivo = atacante;
+        p.ultimoVisto = atacante.pos.clone();
+        p.recalcular = 0;
+      }
+      return false;
+    },
     /** sacar a uno del juego (los refuerzos se van después de un rato) */
     quitar(p) {
-      scene.remove(p.modelo.grupo);
+      scene.remove(p.modelo.grupo, p.barra, p.estrellas);
       const k = lista.indexOf(p);
       if (k >= 0) lista.splice(k, 1);
     },
@@ -278,8 +332,36 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
       const capturas = [];
       const vel = (b) => b * (0.85 + dificultad * 0.15);
 
-      for (const p of lista) {
+      for (const p of [...lista]) {
         p.sonido -= dt;
+        // barra de vida: aparece un rato cuando le pegas
+        p.verBarra = Math.max(0, p.verBarra - dt);
+        p.barra.visible = p.verBarra > 0 && p.derrotado <= 0;
+        if (p.barra.visible) {
+          p.barra.position.set(p.pos.x, p.modelo.grupo.position.y + p.barra.userData.alto, p.pos.z);
+          const r = p.vida / p.vidaMax;
+          p.rellenoBarra.scale.x = 0.86 * r;
+          p.rellenoBarra.material.color.setHex(r > 0.5 ? 0x4cff7a : r > 0.25 ? 0xffd23f : 0xff3b30);
+        }
+        // NOQUEADO: se cae, le dan vueltas las estrellitas y desaparece en un "puf"
+        if (p.derrotado > 0) {
+          p.derrotado -= dt;
+          const g = p.modelo.grupo;
+          const caer = Math.min(1, (3.2 - p.derrotado) / 0.5);
+          const cuatroPatas = p.tipo === "toro" || p.tipo === "perro" || p.tipo === "moto";
+          g.rotation.x = cuatroPatas ? 0 : -caer * Math.PI / 2;
+          g.rotation.z = cuatroPatas ? caer * Math.PI / 2 : 0;
+          g.position.y = 0.15 * caer;
+          p.estrellas.visible = p.derrotado > 0.6;
+          p.estrellas.position.set(p.pos.x, 0.9 + Math.sin(t * 3) * 0.05, p.pos.z);
+          p.estrellas.rotation.y = t * 6;
+          if (p.derrotado < 0.6) g.scale.setScalar(p.cfg.escala * Math.max(0.01, p.derrotado / 0.6));
+          if (p.derrotado <= 0) {
+            this.quitar(p);
+            alDerrotar?.(p);
+          }
+          continue;
+        }
         if (p.aturdido > 0) {
           p.aturdido -= dt;
           p.vel = 0;
@@ -412,6 +494,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
     peligroPara(j) {
       let max = 0;
       for (const p of lista) {
+        if (p.derrotado > 0) continue;
         const d = p.pos.distanceTo(j.pos);
         const base = p.estado === "persigue" && p.objetivo === j ? 1 : 0.55;
         max = Math.max(max, base * Math.max(0, 1 - d / 28));
@@ -420,7 +503,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
     },
 
     destruir() {
-      for (const p of lista) scene.remove(p.modelo.grupo);
+      for (const p of lista) scene.remove(p.modelo.grupo, p.barra, p.estrellas);
     },
   };
 

@@ -15,6 +15,9 @@ export const LOGROS = {
   parcero:      { icono: "🤝", nombre: "Parcero de verdad",  texto: "Rescata a un compañero eliminado" },
   primeraruta:  { icono: "🚌", nombre: "Primera ruta",       texto: "Llega a la estación de TransMilenio" },
   nimevieron:   { icono: "🥷", nombre: "Ni me vieron",       texto: "Pasa un barrio sin que te atrapen" },
+  cazador:      { icono: "💫", nombre: "Cazador",            texto: "Noquea a 10 perseguidores en una partida" },
+  tejista:      { icono: "💥", nombre: "¡Tejo campeón!",     texto: "Noquea a 2 o más con un solo tejo" },
+  sindoctor:    { icono: "🏃", nombre: "Corre, Doctor",      texto: "Hazle tirar un tejo cerca a El Doctor para que huya" },
   berraco:      { icono: "🇨🇴", nombre: "¡Qué berraquera!",  texto: "Escapa de los 5 barrios de Bogotá" },
 };
 

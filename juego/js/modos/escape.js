@@ -14,13 +14,11 @@ import { crearPerseguidores } from "../fp/ia.js";
 import { crearTranseuntes, crearTrafico } from "../mundo/npc.js";
 import { crearMusicos } from "../mundo/musicos.js";
 import { crearEspuma } from "../fp/espuma.js";
+import { crearArmas, ARMAS } from "../fp/armas.js";
 import { crearDoctor } from "../mundo/personajes.js";
 import { AJUSTES } from "../ajustes.js";
 import { compactar } from "../mundo/humanoide.js";
 
-const ESPUMA_MAX = 12;        // chorros en la lata
-const ESPUMA_RECARGA = 1.2;   // segundos por chorro que se recarga solo
-const ESPUMA_CADENCIA = 0.16; // segundos entre chorro y chorro si dejas oprimido
 
 /** voz de El Doctor (la voz del navegador, en español) */
 function decir(texto, { pitch = 0.6, rate = 0.92 } = {}) {
@@ -69,6 +67,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   let trafico = null;
   let musicos = null;
   let espuma = null;
+  let armas = null;
+  let reapariciones = [];          // perseguidores noqueados que vuelven después de un rato
   let doctor = null;            // { modelo, vida, habla }
   let proximoDoctor = 55;
   let luzDoctor = null;
@@ -87,7 +87,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   const js = jugadores.map((d, i) => ({
     d, i, fp: null, vidas: 3, puntos: 0, arepas: 0, sustos: 0,
     fuera: false, salvo: false, invencible: 0, susto: 0, cazador: null, flash: 0, sangre: 0,
-    espuma: ESPUMA_MAX, recarga: 0, cadencia: 0, espumazos: 0,
+    arma: 0, municion: ARMAS.map((a) => a.max), recargas: ARMAS.map(() => 0), cadencia: 0, espumazos: 0, noqueados: 0, golpe: 0,
     escondite: null, bandera: null, rescatando: 0, tintos: 0, sustosNivel: 0,
   }));
 
@@ -168,7 +168,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     // consejos en el primer barrio
     consejos = idx === 0 ? [
       [1.5, "🫓 Sigue la flecha amarilla: lleva a la arepa más cercana"],
-      [8, js.some((j) => j.d.fuente === "teclado") ? "🏃 Corre con Shift · 🫧 dispara espuma con E o clic" : "🏃 Corre con RT (o empuja el joystick a fondo) · 🫧 X dispara espuma"],
+      [8, js.some((j) => j.d.fuente === "teclado") ? "🏃 Corre con Shift · 🫧 dispara con E o clic · 🔁 cambia de arma con R o la ruedita" : "🏃 Corre con RT (o empuja el joystick a fondo) · X dispara · RB cambia de arma"],
+      [12, "🎯 La cauchera duele más y 💥 el tejo explota: ¡noquéalos!"],
       [16, "☕ Los tintos te llenan la energía y te dan turbo"],
       [24, "🎶 Busca los aros morados: los músicos hacen bailar a los tombos"],
     ] : [];
@@ -176,6 +177,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     // perseguidores, lejos de los jugadores
     perseguidores = crearPerseguidores({
       scene, mundo, tipos: nivel.tipos, dificultad: nivel.dificultad, audio, noche: mundo.noche,
+      alDerrotar: (p) => {
+        // los de El Doctor no vuelven; los demás regresan en 45 s
+        if (!p.refuerzo) reapariciones.push({ tipo: p.tipo, t: 45 });
+      },
       alDetectar: (p) => {
         // los policías y el agente gritan cuando te ven
         if ((p.tipo === "policia" || p.tipo === "agente") && vozLibre <= 0 && !doctor) {
@@ -196,6 +201,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     trafico = crearTrafico({ scene, mundo, cantidad: mundo.noche ? 12 : 20, noche: mundo.noche, audio });
     musicos = crearMusicos({ scene, mundo, audio, hud });
     espuma = crearEspuma({ scene, mundo, audio });
+    armas = crearArmas({ scene, mundo, audio });
+    reapariciones = [];
     // el reflector de El Doctor existe desde el comienzo (apagado) para que no se trabe al aparecer
     luzDoctor = new THREE.SpotLight(0xfff2d0, 0, 25, 0.45, 0.5, 1.2);
     luzDoctor.position.set(0, -50, 0);
@@ -224,9 +231,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     trafico?.destruir();
     musicos?.destruir();
     espuma?.destruir();
+    armas?.destruir();
     quitarDoctor();
     if (luzDoctor) { scene.remove(luzDoctor, luzDoctor.target); luzDoctor.dispose(); luzDoctor = null; }
-    gente = trafico = musicos = espuma = null;
+    gente = trafico = musicos = espuma = armas = null;
     perseguidores?.destruir();
     mundo?.destruir();
   }
@@ -285,7 +293,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     for (const mu of musicos?.lista || []) pinta(mu.pos.x, mu.pos.z, 4, mu.espera > 0 ? "rgba(176,106,255,.4)" : "#b06aff");
     // perseguidores: solo se ven si te están persiguiendo (o buscando)
     for (const p of perseguidores.lista) {
-      if (p.estado === "patrulla") continue;
+      if (p.estado === "patrulla" || p.derrotado > 0) continue;
       pinta(p.pos.x, p.pos.z, 4.5, p.estado === "persigue" ? "#ff2a2a" : "rgba(255,80,80,.5)");
     }
     for (const o of js) if (!o.fuera && o !== j) pinta(o.fp.pos.x, o.fp.pos.z, 4, o.d.color);
@@ -438,7 +446,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         j.fp.brazos.visible = false;
         j.fp.camara.position.set(e.pos.x + Math.sin(e.rumbo) * 0.35, e.tipo === "caneca" ? 1.25 : 1.6, e.pos.z + Math.cos(e.rumbo) * 0.35);
         j.fp.energia = Math.min(1, j.fp.energia + dt * 0.15);
-        if (j.espuma < ESPUMA_MAX) { j.recarga += dt; if (j.recarga >= ESPUMA_RECARGA) { j.recarga = 0; j.espuma++; } }
+        recargar(j, dt);
         // ¿te vieron entrar? ese perseguidor viene a sacarte…
         const p = e.descubierto;
         if (p && lista().includes(p) && p.aturdido <= 0) {
@@ -458,10 +466,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       j.fp.actualizar(dt, c, t);
       j.invencible = Math.max(0, j.invencible - dt);
       // la lata se recarga sola
-      if (j.espuma < ESPUMA_MAX) {
-        j.recarga += dt;
-        if (j.recarga >= ESPUMA_RECARGA) { j.recarga = 0; j.espuma++; }
-      }
+      recargar(j, dt);
+      j.golpe = Math.max(0, j.golpe - dt);
       j.cadencia = Math.max(0, j.cadencia - dt);
       j.flash = Math.max(0, j.flash - dt * 1.4);
       j.sangre = Math.max(0, j.sangre - dt * 0.4);
@@ -492,16 +498,33 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       // X: disparar ESPUMA DE CARNAVAL (si lo dejas oprimido sale chorro seguido)
       if (j.pidioCancion) { if (!c.sostiene("x")) j.pidioCancion = false; }   // ese X fue para el músico
       else if (cercano && c.oprimio("x")) { entrarEscondite(j, cercano); j.pidioCancion = true; continue; }
-      else if (c.sostiene("x") && j.cadencia <= 0) {
-        if (j.espuma > 0) {
-          j.espuma--;
-          j.cadencia = ESPUMA_CADENCIA;
-          j.fp.retroceso = 1;
-          espuma.disparar(j.fp);
-          if (c.oprimio("x")) red?.vibrar(j.d.id, 25);
-        } else if (c.oprimio("x")) {
-          hud.flotante(j.i, "🫧 ¡Se acabó la espuma! Espera que se recargue");
-          j.cadencia = 0.6;
+      else {
+        // cambiar de arma: RB / ruedita / cruceta (↑ espuma, ↓ cauchera, ← tejo, → la siguiente)
+        let nueva = j.arma;
+        if (c.oprimio("rb") || c.oprimio("der")) nueva = (j.arma + 1) % ARMAS.length;
+        if (c.oprimio("arriba")) nueva = 0;
+        if (c.oprimio("abajo")) nueva = 1;
+        if (c.oprimio("izq")) nueva = 2;
+        if (nueva !== j.arma) {
+          j.arma = nueva;
+          j.fp.ponerArma(ARMAS[nueva].id);
+          audio.efecto("linterna", 0.5, 0.8);
+          hud.flotante(j.i, `${ARMAS[nueva].icono} ${ARMAS[nueva].nombre}`);
+        }
+        const arma = ARMAS[j.arma];
+        const quiere = arma.id === "tejo" ? c.oprimio("x") : c.sostiene("x");      // el tejo se tira de a uno
+        if (quiere && j.cadencia <= 0) {
+          if (j.municion[j.arma] > 0) {
+            j.municion[j.arma]--;
+            j.cadencia = arma.cadencia;
+            j.fp.retroceso = arma.id === "espuma" ? 1 : 1.6;
+            if (arma.id === "espuma") espuma.disparar(j.fp);
+            else armas.disparar(j.fp, arma.id);
+            if (c.oprimio("x")) red?.vibrar(j.d.id, arma.id === "tejo" ? 60 : 25);
+          } else if (c.oprimio("x")) {
+            hud.flotante(j.i, `${arma.icono} ¡Sin munición! Se recarga sola · RB cambia de arma`);
+            j.cadencia = 0.6;
+          }
         }
       }
       // SELECT: mapa grande
@@ -589,8 +612,9 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     audio.ritmo(1 + peligroMax * 0.06);
 
     /* --- espuma: ¿a quién le pegó? --- */
-    espuma?.actualizar(dt, perseguidores.lista, gente?.gente, (p, fp) => {
+    espuma?.actualizar(dt, perseguidores.lista.filter((p) => p.derrotado <= 0), gente?.gente, (p, fp) => {
       const j = js.find((o) => o.fp === fp);
+      if (golpear(p, j, ARMAS[0].dano, "espuma")) return;
       p.golpes = (p.golpes || 0) + 1;
       p.ultimoGolpe = t;
       const fuerte = p.golpes >= 3;                 // 3 espumazos seguidos = queda ciego más rato
@@ -609,6 +633,56 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       }
     });
     for (const p of perseguidores.lista) if (p.golpes && t - (p.ultimoGolpe || 0) > 4) p.golpes = 0;
+
+    /* --- cauchera y tejo --- */
+    armas?.actualizar(dt, perseguidores.lista, gente?.gente,
+      (p, fp, dano, tipo, empujon) => {
+        const j = js.find((o) => o.fp === fp);
+        if (!golpear(p, j, dano, tipo, empujon)) {
+          p.aturdido = Math.max(p.aturdido, 0.35);          // se frena un instante
+          if (j) hud.flotante(j.i, `🎯 ¡Pum! -${dano}`);
+        }
+      },
+      (pos, fp) => {
+        // ¡PUM! el tejo explota: daño en área según la distancia
+        const j = js.find((o) => o.fp === fp);
+        let noqueos = 0;
+        for (const p of [...perseguidores.lista]) {
+          if (p.derrotado > 0) continue;
+          const d = Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z);
+          if (d > 5) continue;
+          const empujon = new THREE.Vector3(p.pos.x - pos.x, 0, p.pos.z - pos.z).normalize().multiplyScalar(1.6 * (1 - d / 5));
+          p.aturdido = Math.max(p.aturdido, 1.2);
+          if (golpear(p, j, Math.round(ARMAS[2].dano * (1 - d / 6)), "tejo", empujon)) noqueos++;
+        }
+        if (noqueos >= 2 && j) ganarLogro("tejista", j.d.nombre);
+        // a los jugadores cerca los sacude (no les quita vida) y la gente sale corriendo
+        for (const o of js) {
+          if (o.fuera || o.salvo) continue;
+          const d = o.fp.pos.distanceTo(pos);
+          if (d < 4) { o.fp.temblor = 0.4; o.fp.energia = Math.max(0, o.fp.energia - 0.25); o.flash = 0.4; }
+          else if (d < 25) o.fp.temblor = Math.max(o.fp.temblor, 0.15 * (1 - d / 25));
+        }
+        for (const g of gente?.gente || []) if (Math.hypot(g.pos.x - pos.x, g.pos.z - pos.z) < 12) g.miedo = 4;
+        // ¡si le cae cerca a El Doctor, sale corriendo!
+        if (doctor && doctor.vida > 1 && doctor.modelo.grupo.position.distanceTo(pos) < 6) {
+          doctor.vida = 0.8;
+          decir("¡Esto no se queda así!", { pitch: 0.7, rate: 1.1 });
+          if (j) { j.puntos += 300; hud.aviso(j.i, "🕴️ ¡EL DOCTOR HUYÓ!", "+300", 2200); ganarLogro("sindoctor", j.d.nombre); }
+        }
+      });
+
+    /* --- los noqueados vuelven después de un rato (lejos de ustedes) --- */
+    for (let k = reapariciones.length - 1; k >= 0; k--) {
+      const r = reapariciones[k];
+      r.t -= dt;
+      if (r.t > 0) continue;
+      reapariciones.splice(k, 1);
+      const cerca = js.find((j) => !j.fuera && !j.salvo) || js[0];
+      let q = mundo.puntoLibre(cerca.fp.pos, 50);
+      for (let n = 0; n < 20 && q.distanceTo(cerca.fp.pos) > 110; n++) q = mundo.puntoLibre(cerca.fp.pos, 50);
+      perseguidores.agregar(r.tipo, q);
+    }
 
     /* --- tintos --- */
     vozLibre -= dt;
@@ -768,7 +842,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       hud.vista(j.i, {
         vidas: j.vidas, puntos: j.puntos, objetivo, brujula, distancia,
         energia: j.fuera || j.salvo ? null : j.fp.energia, agotado: j.fp.agotado,
-        espuma: j.fuera || j.salvo ? null : j.espuma, espumaMax: ESPUMA_MAX,
+        armas: j.fuera || j.salvo ? null : ARMAS.map((a, k) => ({ icono: a.icono, n: j.municion[k], activa: k === j.arma })),
+        golpe: j.golpe,
         linterna: j.fp.linternaOn, atras: j.fp.mirandoAtras,
         peligro: j.fuera || j.salvo ? 0 : j.peligro, flash: j.flash, sangre: j.sangre,
         fuera: j.fuera, salvo: j.salvo, escondido: Boolean(j.escondite), rescate: j.rescatando,
@@ -776,8 +851,42 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       if ((cuadro + j.i) % 3 === 0 && !j.fuera) dibujarMapa(j.i, j);
     }
     if (cuadro % 30 === 0) {
-      for (const j of js) red?.estado(j.d.id, { vidas: j.vidas, puntos: j.puntos, fuera: j.fuera, nivel: nivel.barrio, espuma: j.espuma, turbo: j.fp.turbo > 0 });
+      for (const j of js) red?.estado(j.d.id, { vidas: j.vidas, puntos: j.puntos, fuera: j.fuera, nivel: nivel.barrio, arma: ARMAS[j.arma].icono, municion: j.municion[j.arma], turbo: j.fp.turbo > 0 });
     }
+  }
+
+  /* =====================================================================
+     ARMAS: recarga y golpes
+     ===================================================================== */
+  function recargar(j, dt) {
+    ARMAS.forEach((a, k) => {
+      if (j.municion[k] >= a.max) { j.recargas[k] = 0; return; }
+      j.recargas[k] += dt;
+      if (j.recargas[k] >= a.recarga) { j.recargas[k] = 0; j.municion[k]++; }
+    });
+  }
+  /** le hace daño a un perseguidor; devuelve true si lo noqueó */
+  function golpear(p, j, dano, tipo, empujon) {
+    if (!p || p.derrotado > 0) return false;
+    if (j) j.golpe = 0.18;                       // marquita roja en la mira
+    audio.efecto(tipo === "espuma" ? "plop" : "golpe", 0.7, 0.9 + Math.random() * 0.2);
+    const ko = perseguidores.danar(p, dano, j?.fp, empujon);
+    if (ko) {
+      audio.efecto("noqueo", 0.9);
+      const leyenda = ["llorona", "patasola", "mohan", "sombreron"].includes(p.tipo);
+      const pts = p.tipo === "toro" || leyenda ? 300 : 150;
+      if (j) {
+        j.puntos += pts;
+        j.noqueados++;
+        hud.aviso(j.i, "💫 ¡NOQUEADO!", `${p.cfg.nombre} · +${pts}`, 1800);
+        red?.vibrar(j.d.id, [60, 40, 120]);
+        if (j.noqueados >= 10) ganarLogro("cazador", j.d.nombre);
+        if (p.refuerzo) ganarLogro("doctor", j.d.nombre);
+      }
+      if (leyenda && vozLibre <= 0) { decir({ llorona: "¡Ay, mis hijos!", patasola: "¡Grrr, ya volveré!", mohan: "¡Me las pagarán!", sombreron: "Esto no ha terminado…" }[p.tipo], { pitch: 0.5, rate: 0.9 }); vozLibre = 5; }
+      else if ((p.tipo === "policia" || p.tipo === "agente") && vozLibre <= 0) { decir("¡Ay, me noquearon!", { pitch: 1.1, rate: 1.2 }); vozLibre = 5; }
+    }
+    return ko;
   }
 
   /* =====================================================================

@@ -903,6 +903,57 @@ def doctor():
     return reverb(normalizar(x), 2.0, 0.3)
 
 
+# ----------------------------------------------------------------------------
+#  Armas de caricatura: cauchera, tejo y noqueos
+# ----------------------------------------------------------------------------
+def cauchera():
+    """¡Tuang! del caucho de la cauchera."""
+    t = tiempo(0.3)
+    f = 180 + 420 * np.exp(-t * 25)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14)
+    x += pasa_altos(ruido(len(t)), 3000) * np.exp(-t * 60) * 0.5
+    return x
+
+
+def lanzar():
+    """Zumbido de algo que se tira con fuerza."""
+    t = tiempo(0.35)
+    x = formante(ruido(len(t)), [(700 + 0 * t[0], 1), (1500, 0.6)], 400)
+    return x * np.sin(np.pi * t / 0.35) ** 2
+
+
+def explosion():
+    """¡PUM! de la mecha del tejo: golpe grave + chisporroteo."""
+    t = tiempo(1.4)
+    x = np.sin(2 * np.pi * (40 + 120 * np.exp(-t * 18)) * t) * np.exp(-t * 4) * 1.2
+    x += paso_bajo_rapido(ruido(len(t)), 1200) * np.exp(-t * 5)
+    chis = pasa_altos(ruido(len(t)), 4000) * (rng.random(len(t)) > 0.97) * np.exp(-t * 3)
+    x += chis * 0.8
+    return reverb(normalizar(x), 1.5, 0.25)
+
+
+def golpe():
+    """Golpe de caricatura (¡paf!)."""
+    t = tiempo(0.18)
+    x = np.sin(2 * np.pi * (300 * np.exp(-t * 30) + 90) * t) * np.exp(-t * 22)
+    x += paso_bajo_rapido(ruido(len(t)), 2500) * np.exp(-t * 40) * 0.7
+    return x
+
+
+def noqueo():
+    """¡Bonk! + silbido que baja + campanitas (las estrellitas)."""
+    x = np.zeros(int(1.4 * SR))
+    t = tiempo(0.2)
+    mezclar_en(x, np.sin(2 * np.pi * (220 * np.exp(-t * 15) + 80) * t) * np.exp(-t * 18), 0, 1.0)
+    t2 = tiempo(0.7)
+    f = 1400 * np.exp(-t2 * 2.2) + 300
+    mezclar_en(x, np.sin(2 * np.pi * np.cumsum(f) / SR) * envolvente(len(t2), 0.02, 0.2) * 0.35, 0.12, 1.0)
+    for k, n in enumerate(("E6", "G6", "B6", "E7")):
+        tt = tiempo(0.35)
+        mezclar_en(x, np.sin(2 * np.pi * nota(n) * tt) * np.exp(-tt * 9), 0.6 + k * 0.12, 0.25)
+    return x
+
+
 if __name__ == "__main__":
     print(f"Generando sonidos en {SALIDA} ...")
     sonidos = {
@@ -924,6 +975,7 @@ if __name__ == "__main__":
         "cumbia_noche": lambda: cumbia(82, ("Am", "E", "Dm", "E"), melodia=MELODIA_MISTERIO, oscura=True),
         "champeta": champeta, "salsa": salsa, "porro": porro, "joropo": joropo,
         "espuma": espuma, "plop": plop, "doctor": doctor,
+        "cauchera": cauchera, "lanzar": lanzar, "explosion": explosion, "golpe": golpe, "noqueo": noqueo,
     })
     import sys
     solo = set(sys.argv[1:])

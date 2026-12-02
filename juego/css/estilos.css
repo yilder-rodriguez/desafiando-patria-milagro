@@ -270,3 +270,12 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); b
 .vista__rescate { position: absolute; left: 50%; top: 58%; translate: -50% 0; width: 180px; height: 10px; border-radius: 10px; background: rgba(0,0,0,.6); border: 2px solid #4cff7a; overflow: hidden; display: none; }
 .vista__rescate i { display: block; height: 100%; background: #4cff7a; transform-origin: left; }
 .vista.rescatando .vista__rescate { display: block; }
+
+/* armas en el HUD y marca de golpe */
+.vista__aji { display: flex; gap: 4px; padding: 3px 6px; }
+.vista__aji .arma { padding: 2px 7px; border-radius: 7px; color: rgba(255,255,255,.55); font-weight: 800; }
+.vista__aji .arma.activa { background: rgba(255,210,63,.9); color: #1a1a2e; box-shadow: 0 0 10px rgba(255,210,63,.6); }
+.vista__aji .arma.vacia { color: #ff8a8a; }
+.vista__aji .arma.activa.vacia { background: #e23b4e; color: #fff; }
+.vista.golpe .vista__mira { width: 18px; height: 18px; background: transparent; border-radius: 0; box-shadow: none;
+  background: linear-gradient(45deg, transparent 44%, #ff3b30 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #ff3b30 44% 56%, transparent 56%); }
