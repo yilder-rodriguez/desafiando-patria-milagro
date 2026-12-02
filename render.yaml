@@ -1,0 +1,13 @@
+# Blueprint de Render: despliega el juego gratis con un clic
+# (Render → New → Blueprint → elige este repositorio)
+services:
+  - type: web
+    name: desafiando-patria-milagro
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn servidor.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7

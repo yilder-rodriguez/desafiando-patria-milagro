@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Control · Desafiando a la Patria Milagro</title>
+  <meta name="theme-color" content="#101014" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/control.css" />
+</head>
+<body>
+  <!-- ======== Unirse ======== -->
+  <section id="unirse" class="unirse">
+    <h1>🇨🇴 DESAFIANDO<br /><span>A LA PATRIA MILAGRO</span></h1>
+    <form id="formUnirse" autocomplete="off">
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" maxlength="14" placeholder="Ej: Yilder" required />
+      <label for="sala">Código de la sala</label>
+      <input id="sala" maxlength="4" placeholder="ABCD" required />
+      <button class="boton" type="submit">🎮 CONVERTIR EN CONTROL</button>
+    </form>
+    <p id="error" class="error"></p>
+    <p class="nota">Gira el celular de lado ↻ · sube el brillo · activa la vibración</p>
+  </section>
+
+  <!-- ======== Control tipo Xbox ======== -->
+  <section id="control" class="control oculto">
+    <!-- gatillos y botones de hombro -->
+    <div class="hombros">
+      <div class="hombro izq">
+        <button class="gatillo" data-b="lt">LT<small>Linterna</small></button>
+        <button class="bumper" data-b="lb">LB</button>
+      </div>
+      <div class="info">
+        <span id="miColor" class="info__color"></span>
+        <b id="miNombre"></b>
+        <span id="misVidas"></span>
+        <span id="misPuntos" class="info__puntos">0</span>
+      </div>
+      <div class="hombro der">
+        <button class="bumper" data-b="rb">RB</button>
+        <button class="gatillo" data-b="rt">RT<small>Correr</small></button>
+      </div>
+    </div>
+
+    <div class="cuerpo">
+      <!-- lado izquierdo: joystick + cruceta -->
+      <div class="lado">
+        <div class="stick" id="stickL"><div class="stick__nub"></div><small>Mover</small></div>
+        <div class="cruceta">
+          <button data-b="arriba" class="cruz arriba">▲</button>
+          <button data-b="izq" class="cruz izq">◀</button>
+          <button data-b="der" class="cruz der">▶</button>
+          <button data-b="abajo" class="cruz abajo">▼</button>
+        </div>
+      </div>
+
+      <!-- centro: select / start -->
+      <div class="centro">
+        <button class="mini-btn" data-b="select" title="Mapa">⧉<small>Mapa</small></button>
+        <div class="logo">🇨🇴</div>
+        <button class="mini-btn" data-b="start" title="Pausa">≡<small>Pausa</small></button>
+      </div>
+
+      <!-- lado derecho: A B X Y + joystick derecho -->
+      <div class="lado lado--der">
+        <div class="abxy">
+          <button class="cara y" data-b="y">Y<small>Atrás</small></button>
+          <button class="cara x" data-b="x">X<small>Acción</small></button>
+          <button class="cara b" data-b="b">B<small>Agachar</small></button>
+          <button class="cara a" data-b="a">A<small>Saltar</small></button>
+        </div>
+        <div class="stick stick--der" id="stickR"><div class="stick__nub"></div><small>Mirar</small></div>
+      </div>
+    </div>
+
+    <div id="espera" class="espera">
+      <p id="esperaTexto">¡Estás dentro! Cuando estén todos…</p>
+      <button id="btnEmpezar" class="boton" type="button">▶ ¡EMPEZAR!</button>
+      <small>Consejo: arrastra en el joystick derecho para mirar alrededor</small>
+    </div>
+    <div id="fuera" class="fuera oculto">😵 ¡Te atraparon! Espera la próxima ronda</div>
+  </section>
+
+  <script type="module" src="js/control.js"></script>
+</body>
+</html>

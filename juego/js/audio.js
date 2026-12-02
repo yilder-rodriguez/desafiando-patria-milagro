@@ -1,0 +1,156 @@
+/* =====================================================================
+   DESAFIANDO A LA PATRIA MILAGRO — audio.js
+   Música (cumbia y vallenato originales hechos con Python) y efectos de sonido.
+   ===================================================================== */
+
+const ARCHIVOS = {
+  // música
+  cumbia: "audio/cumbia.mp3",
+  carrera: "audio/carrera.mp3",
+  misterio: "audio/misterio.mp3",
+  vallenato: "audio/vallenato.mp3",
+  vallenato_noche: "audio/vallenato_noche.mp3",
+  ciudad: "audio/ciudad.mp3",
+  // primera persona
+  aterrizaje: "audio/aterrizaje.mp3",
+  paso1: "audio/paso1.mp3",
+  paso2: "audio/paso2.mp3",
+  paso3: "audio/paso3.mp3",
+  latido: "audio/latido.mp3",
+  respiracion: "audio/respiracion.mp3",
+  susto: "audio/susto.mp3",
+  grunido: "audio/grunido.mp3",
+  estacion: "audio/estacion.mp3",
+  linterna: "audio/linterna.mp3",
+  // efectos
+  salto: "audio/salto.mp3",
+  moneda: "audio/moneda.mp3",
+  arepa: "audio/arepa.mp3",
+  choque: "audio/choque.mp3",
+  atrapado: "audio/atrapado.mp3",
+  nivel: "audio/nivel.mp3",
+  turbo: "audio/turbo.mp3",
+  escudo: "audio/escudo.mp3",
+  pito: "audio/pito.mp3",
+  ladrido: "audio/ladrido.mp3",
+  moto: "audio/moto.mp3",
+  bramido: "audio/bramido.mp3",
+  lamento: "audio/lamento.mp3",
+  cuenta: "audio/cuenta.mp3",
+  ya: "audio/ya.mp3",
+  derrota: "audio/derrota.mp3",
+  victoria: "audio/victoria.mp3",
+  unirse: "audio/unirse.mp3",
+  clic: "audio/clic.mp3",
+};
+
+export function crearAudio() {
+  let ctx = null;
+  let maestro, busMusica;
+  const buffers = {};
+  let musica = null;
+  let silencio = false;
+
+  const contexto = () => {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    maestro = ctx.createGain();
+    maestro.gain.value = 0.85;
+    maestro.connect(ctx.destination);
+    busMusica = ctx.createGain();
+    busMusica.gain.value = 0.55;
+    busMusica.connect(maestro);
+  };
+
+  return {
+    async cargar(progreso = () => {}) {
+      contexto();
+      const nombres = Object.keys(ARCHIVOS);
+      let n = 0;
+      await Promise.all(nombres.map(async (k) => {
+        try {
+          const r = await fetch(ARCHIVOS[k]);
+          buffers[k] = await ctx.decodeAudioData(await r.arrayBuffer());
+        } catch (e) {
+          console.warn("audio", k, e);
+        }
+        progreso(++n / nombres.length);
+      }));
+    },
+    async desbloquear() {
+      contexto();
+      if (ctx.state !== "running") await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 400))]);
+    },
+    musica(nombre, fundido = 1.5) {
+      if (!ctx || !buffers[nombre]) return;
+      if (musica?.nombre === nombre) return;
+      this.pararMusica(fundido);
+      const f = ctx.createBufferSource();
+      f.buffer = buffers[nombre];
+      f.loop = true;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(1, ctx.currentTime + fundido);
+      f.connect(g).connect(busMusica);
+      f.start();
+      musica = { nombre, f, g };
+    },
+    pararMusica(fundido = 1) {
+      if (!musica) return;
+      const { f, g } = musica;
+      const t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + fundido);
+      f.stop(t + fundido + 0.05);
+      musica = null;
+    },
+    /** velocidad de la música (se acelera en los niveles altos) */
+    ritmo(v) { if (musica) musica.f.playbackRate.setTargetAtTime(v, ctx.currentTime, 0.5); },
+    efecto(nombre, volumen = 1, velocidad = 1) {
+      if (!ctx || !buffers[nombre]) return;
+      const f = ctx.createBufferSource();
+      f.buffer = buffers[nombre];
+      f.playbackRate.value = velocidad;
+      const g = ctx.createGain();
+      g.gain.value = volumen;
+      f.connect(g).connect(maestro);
+      f.start();
+    },
+    /** efecto "en el espacio": pan -1 (izquierda) .. 1 (derecha) y volumen por distancia */
+    efecto3d(nombre, volumen = 1, pan = 0, velocidad = 1) {
+      if (!ctx || !buffers[nombre] || volumen < 0.01) return;
+      const f = ctx.createBufferSource();
+      f.buffer = buffers[nombre];
+      f.playbackRate.value = velocidad;
+      const g = ctx.createGain();
+      g.gain.value = volumen;
+      const p = ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      f.connect(g).connect(p).connect(maestro);
+      f.start();
+    },
+    /** sonido en bucle con volumen ajustable (latido, jadeo, ambiente) */
+    bucle(nombre) {
+      if (!ctx || !buffers[nombre]) return { volumen() {}, velocidad() {}, parar() {} };
+      const f = ctx.createBufferSource();
+      f.buffer = buffers[nombre];
+      f.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      f.connect(g).connect(maestro);
+      f.start();
+      return {
+        volumen: (v) => g.gain.setTargetAtTime(v, ctx.currentTime, 0.15),
+        velocidad: (v) => f.playbackRate.setTargetAtTime(v, ctx.currentTime, 0.3),
+        parar: () => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); f.stop(ctx.currentTime + 1); },
+      };
+    },
+    alternarSilencio() {
+      if (!ctx) return false;
+      silencio = !silencio;
+      maestro.gain.setTargetAtTime(silencio ? 0 : 0.85, ctx.currentTime, 0.1);
+      return silencio;
+    },
+  };
+}

@@ -1,0 +1,256 @@
+/* =====================================================================
+   DESAFIANDO A LA PATRIA MILAGRO — fp/jugadorFP.js
+   Jugador en PRIMERA PERSONA: cámara a la altura de los ojos, brazos,
+   correr con energía, agacharse, saltar (con sonido real), linterna,
+   mirar atrás, vaivén de la cabeza y pasos que suenan.
+   Cada jugador ve a los demás (su propio cuerpo se oculta con "layers").
+   ===================================================================== */
+import * as THREE from "three";
+import { crearJugador, mat } from "../mundo/personajes.js";
+import { chocaCon } from "../mundo/bogota.js";
+
+const OJOS = 1.65;
+const OJOS_AGACHADO = 1.0;
+const CAMINAR = 4.2;
+const CORRER = 7.0;
+const AGACHADO = 2.0;
+const GRAVEDAD = 16;
+const IMPULSO = 5.6;
+const RADIO = 0.35;
+const SENS_X = 0.0026;
+const SENS_Y = 0.0022;
+
+export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
+  const camara = new THREE.PerspectiveCamera(72, 1, 0.05, 700);
+  camara.rotation.order = "YXZ";
+  // capas: 0 = mundo, 1+i = cuerpo del jugador i (los otros sí lo ven), 10+i = brazos (solo él)
+  camara.layers.enable(0);
+  for (let k = 0; k < 4; k++) if (k !== indice) camara.layers.enable(1 + k);
+  camara.layers.enable(10 + indice);
+  scene.add(camara);
+
+  /* ---------- cuerpo que ven los demás ---------- */
+  const modelo = crearJugador(color);
+  modelo.grupo.traverse((o) => o.layers.set(1 + indice));
+  scene.add(modelo.grupo);
+
+  /* ---------- brazos en primera persona ---------- */
+  const brazos = new THREE.Group();
+  const manga = mat(color);
+  const piel = mat("#c98e67");
+  const hacerBrazo = (lado) => {
+    const b = new THREE.Group();
+    const antebrazo = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.42), manga);
+    antebrazo.position.z = -0.1;
+    const mano = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.07, 0.12), piel);
+    mano.position.z = -0.37;
+    // pulsera tricolor
+    const pulsera = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.03), mat("#ffd23f"));
+    pulsera.position.z = -0.29;
+    b.add(antebrazo, mano, pulsera);
+    b.position.set(lado * 0.2, -0.24, -0.12);
+    b.rotation.set(0.12, -lado * 0.12, 0);
+    return b;
+  };
+  brazos.scale.setScalar(0.62);
+  brazos.position.set(0.02, -0.05, 0);
+  const brazoI = hacerBrazo(-1);
+  const brazoD = hacerBrazo(1);
+  brazos.add(brazoI, brazoD);
+  // la mano derecha sostiene la linterna
+  const linternaModelo = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.18, 10), mat("#2a2a2a", { metalness: 0.6 }));
+  linternaModelo.rotation.x = Math.PI / 2;
+  linternaModelo.position.set(0, 0.06, -0.38);
+  const vidrioLinterna = new THREE.Mesh(new THREE.CircleGeometry(0.026, 12), new THREE.MeshBasicMaterial({ color: 0x333333 }));
+  vidrioLinterna.position.set(0, 0.06, -0.471);
+  brazoD.add(linternaModelo, vidrioLinterna);
+  brazos.traverse((o) => o.layers.set(10 + indice));
+  camara.add(brazos);
+
+  /* ---------- linterna ---------- */
+  // (solo existe de noche: así de día el juego corre más liviano)
+  const linterna = new THREE.SpotLight(0xfff1d6, 0, 38, 0.42, 0.45, 1.3);
+  linterna.position.set(0.12, -0.12, -0.5);       // delante de las manos para no encandilarlas
+  linterna.target.position.set(0, 0, -10);
+  if (noche) camara.add(linterna, linterna.target);
+
+  const j = {
+    camara, modelo, brazos, linterna,
+    pos: new THREE.Vector3(),
+    vel: new THREE.Vector3(),
+    vy: 0,
+    yaw: 0,
+    pitch: 0,
+    enSuelo: true,
+    agachado: false,
+    altura: OJOS,
+    energia: 1,
+    agotado: false,
+    corriendo: false,
+    linternaOn: noche,
+    mirandoAtras: false,
+    ruido: 0,              // qué tanto ruido hace (lo escuchan los perseguidores)
+    rapidez: 0,
+    fase: 0,
+    temblor: 0,
+    congelado: false,      // durante el susto / reaparición
+    quieto: false,         // puede mirar pero no moverse (cuenta regresiva)
+    mirarHacia: null,      // Vector3: la cámara se voltea a ver algo (susto)
+
+    colocar(p, yaw = 0) {
+      this.pos.copy(p);
+      this.vel.set(0, 0, 0);
+      this.vy = 0;
+      this.yaw = yaw;
+      this.pitch = 0;
+    },
+
+    actualizar(dt, c, t) {
+      /* --- mirar --- */
+      if (!this.congelado) {
+        this.yaw -= c.mirarX * SENS_X;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - c.mirarY * SENS_Y));
+      }
+      this.mirandoAtras = !this.congelado && (c.sostiene("y") || c.sostiene("lb"));
+
+      /* --- linterna (LT) --- */
+      if (c.oprimio("lt")) {
+        this.linternaOn = !this.linternaOn;
+        audio.efecto("linterna", 0.5);
+      }
+      linterna.intensity += ((this.linternaOn ? 60 : 0) - linterna.intensity) * Math.min(1, dt * 18);
+      vidrioLinterna.material.color.set(this.linternaOn ? 0xfff6d0 : 0x333333);
+
+      /* --- agacharse (B) --- */
+      if (c.oprimio("b")) this.agachado = !this.agachado;
+      const m = this.congelado || this.quieto ? { x: 0, y: 0 } : c.movimiento;
+      const largo = Math.min(1, Math.hypot(m.x, m.y));
+
+      /* --- correr (RT o L3) con energía --- */
+      const quiereCorrer = (c.sostiene("rt") || c.sostiene("rb")) && m.y > 0.2 && !this.agachado;
+      if (quiereCorrer && this.agachado) this.agachado = false;
+      this.corriendo = quiereCorrer && !this.agotado && this.energia > 0;
+      if (this.corriendo) this.energia = Math.max(0, this.energia - dt / 6.5);        // 6,5 s de pique
+      else this.energia = Math.min(1, this.energia + dt / (largo > 0.1 ? 9 : 5));
+      if (this.energia <= 0) this.agotado = true;
+      if (this.agotado && this.energia > 0.35) this.agotado = false;
+
+      const tope = this.agachado ? AGACHADO : this.corriendo ? CORRER : CAMINAR * (this.agotado ? 0.75 : 1);
+
+      /* --- dirección según hacia dónde miras --- */
+      const sen = Math.sin(this.yaw);
+      const cos = Math.cos(this.yaw);
+      const adelante = new THREE.Vector3(-sen, 0, -cos);
+      const derecha = new THREE.Vector3(cos, 0, -sen);
+      const deseo = adelante.multiplyScalar(m.y).add(derecha.multiplyScalar(m.x));
+      if (deseo.lengthSq() > 1) deseo.normalize();
+      deseo.multiplyScalar(tope);
+      const accel = this.enSuelo ? 14 : 3;          // en el aire casi no se controla (más real)
+      this.vel.x += (deseo.x - this.vel.x) * Math.min(1, dt * accel);
+      this.vel.z += (deseo.z - this.vel.z) * Math.min(1, dt * accel);
+
+      /* --- saltar (A) --- */
+      if (c.oprimio("a") && this.enSuelo && !this.congelado && !this.quieto) {
+        if (this.agachado) this.agachado = false;
+        else {
+          this.vy = IMPULSO * (this.agotado ? 0.8 : 1);
+          this.enSuelo = false;
+          this.energia = Math.max(0, this.energia - 0.06);
+          audio.efecto("salto", 0.75, 0.92 + Math.random() * 0.12 + indice * 0.03);
+        }
+      }
+
+      /* --- mover con colisiones (eje por eje para deslizar en las paredes) --- */
+      const nx = this.pos.x + this.vel.x * dt;
+      const b1 = chocaCon(mundo.solidos, nx, this.pos.z, RADIO);
+      if (!b1 || b1.alto <= this.pos.y + 0.05) this.pos.x = nx;
+      else this.vel.x = 0;
+      const nz = this.pos.z + this.vel.z * dt;
+      const b2 = chocaCon(mundo.solidos, this.pos.x, nz, RADIO);
+      if (!b2 || b2.alto <= this.pos.y + 0.05) this.pos.z = nz;
+      else this.vel.z = 0;
+
+      /* --- gravedad: el piso puede ser una banca o un carro --- */
+      let suelo = 0;
+      const debajo = chocaCon(mundo.solidos, this.pos.x, this.pos.z, RADIO * 0.7);
+      if (debajo && debajo.alto <= this.pos.y + 0.05) suelo = debajo.alto;
+      const estabaEnAire = !this.enSuelo;
+      const vyAntes = this.vy;
+      this.vy -= GRAVEDAD * dt;
+      this.pos.y += this.vy * dt;
+      if (this.pos.y <= suelo) {
+        this.pos.y = suelo;
+        this.vy = 0;
+        if (estabaEnAire) {
+          // aterrizaje: golpe + la cámara baja un poquito
+          audio.efecto("aterrizaje", Math.min(1, 0.35 + -vyAntes * 0.09), 0.95 + Math.random() * 0.1);
+          this.temblor = Math.min(0.25, -vyAntes * 0.03);
+          this.caida = Math.min(0.22, -vyAntes * 0.035);
+        }
+        this.enSuelo = true;
+      } else if (this.pos.y > suelo + 0.02) {
+        this.enSuelo = false;
+      }
+
+      /* --- ruido que hace --- */
+      this.rapidez = Math.hypot(this.vel.x, this.vel.z);
+      this.ruido = this.rapidez < 0.5 ? 0 : this.agachado ? 0.12 : this.corriendo ? 1 : 0.4;
+
+      /* --- pasos y vaivén de la cabeza --- */
+      const antesFase = this.fase;
+      if (this.enSuelo) this.fase += dt * this.rapidez * (this.corriendo ? 1.55 : 1.85);
+      if (Math.floor(antesFase / Math.PI) !== Math.floor(this.fase / Math.PI) && this.rapidez > 0.8) {
+        const vol = this.agachado ? 0.12 : this.corriendo ? 0.6 : 0.32;
+        audio.efecto(`paso${1 + ((Math.random() * 3) | 0)}`, vol, 0.9 + Math.random() * 0.2);
+      }
+      const intensidad = Math.min(1, this.rapidez / CORRER) * (this.enSuelo ? 1 : 0);
+      const bobY = Math.abs(Math.sin(this.fase)) * 0.07 * intensidad;
+      const bobX = Math.cos(this.fase) * 0.04 * intensidad;
+
+      this.altura += ((this.agachado ? OJOS_AGACHADO : OJOS) - this.altura) * Math.min(1, dt * 10);
+      this.caida = (this.caida || 0) * Math.pow(0.001, dt);
+      this.temblor *= Math.pow(0.02, dt);
+
+      /* --- cámara --- */
+      const tr = this.temblor;
+      camara.position.set(
+        this.pos.x + cos * bobX + (Math.random() - 0.5) * tr,
+        this.pos.y + this.altura + bobY - this.caida + (Math.random() - 0.5) * tr,
+        this.pos.z - sen * bobX,
+      );
+      if (this.mirarHacia) {
+        camara.lookAt(this.mirarHacia);
+      } else {
+        camara.rotation.set(this.pitch, this.yaw + (this.mirandoAtras ? Math.PI : 0), Math.sin(this.fase) * 0.012 * intensidad - this.vel.dot(new THREE.Vector3(cos, 0, -sen)) * 0.004);
+      }
+      // al correr se abre el campo de visión (sensación de velocidad)
+      const fov = 72 + (this.corriendo ? 9 : 0) + tr * 30;
+      if (Math.abs(camara.fov - fov) > 0.05) {
+        camara.fov += (fov - camara.fov) * Math.min(1, dt * 6);
+        camara.updateProjectionMatrix();
+      }
+
+      /* --- brazos: se balancean al caminar, suben al correr --- */
+      brazos.visible = !this.mirandoAtras;
+      const swing = Math.sin(this.fase) * 0.06 * intensidad;
+      brazoI.position.set(-0.2 + swing * 0.3, -0.24 - Math.abs(swing) * 0.4 + (this.corriendo ? 0.03 : 0), -0.12 + swing);
+      brazoD.position.set(0.2 + swing * 0.3, -0.24 - Math.abs(swing) * 0.4 + (this.corriendo ? 0.03 : 0), -0.12 - swing);
+      brazoI.rotation.x = 0.12 + (this.corriendo ? Math.sin(this.fase) * 0.35 : 0) + (this.enSuelo ? 0 : 0.5);
+      brazoD.rotation.x = 0.12 - (this.corriendo ? Math.sin(this.fase) * 0.35 : 0) + (this.enSuelo ? 0 : 0.5);
+      brazos.position.y = -0.05 - this.caida * 0.6;
+
+      /* --- cuerpo para los demás --- */
+      modelo.grupo.position.copy(this.pos);
+      modelo.grupo.rotation.y = this.yaw + Math.PI;
+      modelo.grupo.scale.y = this.agachado ? 0.65 : 1;
+      modelo.animar(t, Math.min(1, this.rapidez / 5), this.enSuelo ? "corre" : "salta");
+    },
+
+    destruir() {
+      scene.remove(camara);
+      scene.remove(modelo.grupo);
+      linterna.dispose();
+    },
+  };
+  return j;
+}
