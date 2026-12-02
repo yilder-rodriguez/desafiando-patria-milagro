@@ -653,14 +653,79 @@ def ambiente_ciudad():
     return loop_perfecto(reverb(normalizar(x), 2.5, 0.4), 2.0)
 
 
+# ----------------------------------------------------------------------------
+#  Gente y tráfico (NPCs)
+# ----------------------------------------------------------------------------
+def grito(tono=1.0):
+    """'¡Aaay!' de un transeúnte asustado: voz con formantes de 'a' que sube y baja."""
+    dur = 0.75
+    t = tiempo(dur)
+    f0 = (300 + 160 * np.sin(np.pi * t / dur) - 80 * t) * tono
+    fase = 2 * np.pi * np.cumsum(f0 * (1 + 0.02 * np.sin(2 * np.pi * 6 * t))) / SR
+    voz = sum(np.sin(k * fase) / k ** 0.9 for k in range(1, 18))
+    voz = formante(voz, [(850 * tono, 1.0), (1250 * tono, 0.7), (2800, 0.25)], 140)
+    aire = formante(ruido(len(t)), [(900, 0.3), (2500, 0.2)], 300)
+    return (voz + aire * 0.15) * envolvente(len(t), 0.03, 0.25)
+
+
+def bocina():
+    """Pito de carro (dos tonos desafinados, como los taxis)."""
+    dur = 0.55
+    t = tiempo(dur)
+    x = np.zeros_like(t)
+    for f in (415, 523):
+        x += np.sign(np.sin(2 * np.pi * f * t)) * 0.4 + np.sin(2 * np.pi * f * 2 * t) * 0.15
+    x = paso_bajo_rapido(x, 2600)
+    return x * envolvente(len(t), 0.01, 0.06)
+
+
+def frenazo():
+    dur = 0.9
+    t = tiempo(dur)
+    f = 2300 + 300 * np.sin(2 * np.pi * 9 * t)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5 + pasa_altos(ruido(len(t)), 3000) * 0.4
+    return x * envolvente(len(t), 0.02, 0.4)
+
+
+def motor_carro():
+    """Motor que pasa (para cuando un carro va cerca)."""
+    dur = 1.6
+    t = tiempo(dur)
+    f = 48 + 18 * np.sin(np.pi * t / dur)
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sign(np.sin(fase)) * 0.3 + np.sin(fase * 2) * 0.3 + paso_bajo_rapido(ruido(len(t)), 400) * 0.6
+    x = paso_bajo_rapido(x, 900)
+    return x * np.sin(np.pi * t / dur) ** 2
+
+
+def gente():
+    """Murmullo de gente en la calle (loop)."""
+    dur = 12
+    x = np.zeros(int(dur * SR))
+    for k in range(70):
+        ini = rng.random() * (dur - 0.6)
+        n = rng.uniform(0.15, 0.45)
+        t = tiempo(n)
+        f0 = rng.uniform(110, 260)
+        fase = 2 * np.pi * f0 * t * (1 + 0.05 * np.sin(2 * np.pi * rng.uniform(3, 7) * t))
+        voz = sum(np.sin(j * fase) / j for j in range(1, 10))
+        voz = formante(voz, [(rng.choice([500, 700, 900]), 1), (rng.choice([1100, 1500, 2200]), 0.6)], 160)
+        mezclar_en(x, voz * envolvente(len(t), 0.03, n * 0.4), ini, rng.uniform(0.05, 0.15))
+    x = paso_bajo_rapido(x, 3000)
+    return loop_perfecto(reverb(normalizar(x), 1.5, 0.35), 1.0)
+
+
+MELODIA_PUYA = [("A4", .5), ("D5", .5), ("F#5", .5), ("E5", .5), ("D5", .5), ("C#5", .5), ("D5", 1), ("A4", .5), ("B4", .5), ("C#5", .5), ("E5", .5), ("D5", 1.5), ("-", .5),
+                ("F#5", .5), ("G5", .5), ("A5", 1), ("G5", .5), ("F#5", .5), ("E5", .5), ("D5", .5), ("E5", .5), ("C#5", .5), ("A4", 2),
+                ("D5", .5), ("E5", .5), ("F#5", .5), ("D5", .5), ("G5", 1), ("F#5", .5), ("E5", .5), ("D5", .5), ("C#5", .5), ("B4", .5), ("C#5", .5), ("D5", 2)]
+ACORDES_V.update({"D_": (["D4", "F#4", "A4"], "D2"), "A7": (["C#4", "E4", "G4"], "A2"), "G_": (["D4", "G4", "B4"], "G2")})
+
+
 if __name__ == "__main__":
     print(f"Generando sonidos en {SALIDA} ...")
     sonidos = {
-        "cumbia": lambda: cumbia(100, melodia=MELODIA_FIESTA),
-        "carrera": lambda: cumbia(118, ("Em", "B", "B", "Em", "Am", "Em", "B", "Em"), melodia=MELODIA_CARRERA),
-        "misterio": lambda: cumbia(82, ("Am", "E", "Dm", "E"), melodia=MELODIA_MISTERIO, oscura=True),
-        "salto": salto, "moneda": moneda, "arepa": arepa, "choque": choque, "atrapado": atrapado, "nivel": nivel,
-        "turbo": turbo, "escudo": escudo, "pito": pito, "ladrido": ladrido, "moto": moto, "bramido": bramido,
+        "arepa": arepa, "choque": choque, "nivel": nivel,
+        "pito": pito, "ladrido": ladrido, "moto": moto, "bramido": bramido,
         "lamento": lamento, "cuenta": lambda: bip(660, 0.18), "ya": lambda: bip(990, 0.5), "derrota": derrota,
         "victoria": victoria, "unirse": unirse, "clic": clic,
     }
@@ -670,6 +735,9 @@ if __name__ == "__main__":
         "salto": salto_real, "aterrizaje": aterrizaje, "paso1": lambda: paso(0), "paso2": lambda: paso(1), "paso3": lambda: paso(2),
         "latido": latido, "respiracion": respiracion, "susto": susto, "grunido": gruñido, "estacion": estacion,
         "linterna": linterna, "ciudad": ambiente_ciudad,
+        "vallenato_puya": lambda: vallenato(136, ("D_", "D_", "A7", "A7", "G_", "D_", "A7", "D_"), MELODIA_PUYA),
+        "grito1": lambda: grito(1.0), "grito2": lambda: grito(1.35), "grito3": lambda: grito(0.75),
+        "bocina": bocina, "frenazo": frenazo, "motor": motor_carro, "gente": gente,
     })
     import sys
     solo = set(sys.argv[1:])

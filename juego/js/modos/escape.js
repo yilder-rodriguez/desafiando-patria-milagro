@@ -10,10 +10,11 @@ import { crearColeccionable } from "../mundo/objetos.js";
 import { NIVELES_ESCAPE } from "../mundo/niveles.js";
 import { crearJugadorFP } from "../fp/jugadorFP.js";
 import { crearPerseguidores } from "../fp/ia.js";
+import { crearTranseuntes, crearTrafico } from "../mundo/npc.js";
 
 const AJI_ESPERA = 12;
 
-export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar, alPausar }) {
+export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicial = 0, alTerminar, alPausar }) {
   const { scene } = motor;
   let nivelIdx = 0;
   let nivel;
@@ -26,11 +27,14 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
   let mapaFondo = null;
   let cuadro = 0;
   let ultimaCuenta = null;
+  let gente = null;
+  let trafico = null;
 
   // ambiente sonoro
   const corazon = audio.bucle("latido");
   const jadeo = audio.bucle("respiracion");
   const ciudad = audio.bucle("ciudad");
+  const murmullo = audio.bucle("gente");
 
   /* estado de cada jugador que dura entre niveles */
   const js = jugadores.map((d, i) => ({
@@ -86,9 +90,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
     haz.position.y = 7;
     for (let k = 0; k < nivel.arepas; k++) {
       let p = null;
-      for (let intento = 0; intento < 40; intento++) {
-        const q = mundo.puntoLibre(inicio, 18);
-        if (arepas.every((a) => a.pos.distanceTo(q) > 22)) { p = q; break; }
+      for (let intento = 0; intento < 60; intento++) {
+        const q = mundo.puntoLibre(inicio, 20);
+        // regadas por todo el mapa, pero no a más de 170 m del inicio la primera
+        if (arepas.every((a) => a.pos.distanceTo(q) > 32) && (k > 0 || q.distanceTo(inicio) < 70)) { p = q; break; }
         p = q;
       }
       const g = molde.clone();
@@ -101,13 +106,23 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
 
     // perseguidores, lejos de los jugadores
     perseguidores = crearPerseguidores({ scene, mundo, tipos: nivel.tipos, dificultad: nivel.dificultad, audio, noche: mundo.noche });
-    for (const p of perseguidores.lista) p.pos.copy(mundo.puntoLibre(inicio, 40));
+    for (const p of perseguidores.lista) {
+      // ni encima ni tan lejos que nunca lleguen
+      let q = mundo.puntoLibre(inicio, 45);
+      for (let k = 0; k < 30 && q.distanceTo(inicio) > 110; k++) q = mundo.puntoLibre(inicio, 45);
+      p.pos.copy(q);
+    }
+
+    // la ciudad viva: gente en los andenes y carros en la calle
+    gente = crearTranseuntes({ scene, mundo, cantidad: mundo.noche ? 45 : 110, lluvia: nivel.hora === "lluvia", audio });
+    trafico = crearTrafico({ scene, mundo, cantidad: mundo.noche ? 12 : 20, noche: mundo.noche, audio });
 
     prepararMapa();
     hud.nivel(`Nivel ${idx + 1} · ${nivel.barrio}`, nivel.frase);
     hud.progreso(null);
     audio.musica(nivel.musica);
     ciudad.volumen(mundo.noche ? 0.15 : 0.35);
+    murmullo.volumen(mundo.noche ? 0.06 : 0.22);
     estado = "cuenta";
     reloj = 0;
     ultimaCuenta = null;
@@ -117,19 +132,24 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
   function limpiarNivel() {
     for (const a of arepas) scene.remove(a.g);
     arepas = [];
+    gente?.destruir();
+    trafico?.destruir();
+    gente = trafico = null;
     perseguidores?.destruir();
     mundo?.destruir();
   }
 
   /* ---------- minimapa: calles dibujadas una sola vez ---------- */
+  const TAM_MAPA = 600;
+  const escalaMapa = TAM_MAPA / (LIMITE * 2);
   function prepararMapa() {
     const c = document.createElement("canvas");
-    c.width = c.height = 150;
+    c.width = c.height = TAM_MAPA;
     const g = c.getContext("2d");
     g.fillStyle = mundo.noche ? "#151a26" : "#3a3f4a";
-    g.fillRect(0, 0, 150, 150);
+    g.fillRect(0, 0, TAM_MAPA, TAM_MAPA);
     g.fillStyle = mundo.noche ? "#2b2420" : "#8a5a44";
-    const s = 150 / (LIMITE * 2);
+    const s = escalaMapa;
     for (const b of mundo.solidos) {
       if (b.maxX - b.minX > LIMITE) continue;            // los muros del borde no
       g.fillRect((b.minX + LIMITE) * s, (b.minZ + LIMITE) * s, (b.maxX - b.minX) * s, (b.maxZ - b.minZ) * s);
@@ -137,43 +157,54 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
     mapaFondo = c;
   }
 
+  /** minimapa: chiquito = centrado en ti (70 m alrededor); grande (Select) = todo Bogotá */
   function dibujarMapa(i, j) {
     const g = hud.mapa(i);
     if (!g || !mapaFondo) return;
-    const s = 150 / (LIMITE * 2);
-    const X = (x) => (x + LIMITE) * s;
-    g.drawImage(mapaFondo, 0, 0);
+    const grande = document.querySelectorAll(".vista")[i]?.classList.contains("mapaGrande");
+    const W = g.canvas.width;
+    const radio = grande ? LIMITE : 70;                  // metros que caben de centro a borde
+    const cx = grande ? 0 : j.fp.pos.x;
+    const cz = grande ? 0 : j.fp.pos.z;
+    const k = W / (radio * 2);                           // píxeles por metro
+    const X = (x) => (x - cx) * k + W / 2;
+    const Z = (z) => (z - cz) * k + W / 2;
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, W, W);
+    g.drawImage(mapaFondo, (cx - radio + LIMITE) * escalaMapa, (cz - radio + LIMITE) * escalaMapa, radio * 2 * escalaMapa, radio * 2 * escalaMapa, 0, 0, W, W);
+    const pinta = (x, z, r, color) => {
+      let px = X(x);
+      let pz = Z(z);
+      // lo que queda fuera del mapa chiquito se pega al borde (como flecha)
+      if (!grande) {
+        const dx = px - W / 2;
+        const dz = pz - W / 2;
+        const d = Math.hypot(dx, dz);
+        if (d > W / 2 - 6) { px = W / 2 + (dx / d) * (W / 2 - 6); pz = W / 2 + (dz / d) * (W / 2 - 6); }
+      }
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(px, pz, r, 0, 7);
+      g.fill();
+    };
     // estación
-    g.fillStyle = mundo.estacion.abierta ? "#4cff7a" : "#c8102e";
-    g.fillRect(X(mundo.salida.x) - 4, X(mundo.salida.z) - 8, 8, 16);
-    // arepas
-    g.fillStyle = "#ffb020";
-    for (const a of arepas) if (!a.tomada) { g.beginPath(); g.arc(X(a.pos.x), X(a.pos.z), 3, 0, 7); g.fill(); }
-    // perseguidores: solo se ven si te están persiguiendo (o te están buscando)
+    pinta(mundo.salida.x, mundo.salida.z, 6, mundo.estacion.abierta ? "#4cff7a" : "#c8102e");
+    for (const a of arepas) if (!a.tomada) pinta(a.pos.x, a.pos.z, 4, "#ffb020");
+    // perseguidores: solo se ven si te están persiguiendo (o buscando)
     for (const p of perseguidores.lista) {
       if (p.estado === "patrulla") continue;
-      g.fillStyle = p.estado === "persigue" ? "#ff2a2a" : "rgba(255,80,80,.5)";
-      g.beginPath();
-      g.arc(X(p.pos.x), X(p.pos.z), 3.5, 0, 7);
-      g.fill();
+      pinta(p.pos.x, p.pos.z, 4.5, p.estado === "persigue" ? "#ff2a2a" : "rgba(255,80,80,.5)");
     }
-    // compañeros
-    for (const o of js) {
-      if (o.fuera || o === j) continue;
-      g.fillStyle = o.d.color;
-      g.beginPath();
-      g.arc(X(o.fp.pos.x), X(o.fp.pos.z), 3, 0, 7);
-      g.fill();
-    }
+    for (const o of js) if (!o.fuera && o !== j) pinta(o.fp.pos.x, o.fp.pos.z, 4, o.d.color);
     // yo: flecha hacia donde miro
     g.save();
-    g.translate(X(j.fp.pos.x), X(j.fp.pos.z));
+    g.translate(X(j.fp.pos.x), Z(j.fp.pos.z));
     g.rotate(-j.fp.yaw + Math.PI);
     g.fillStyle = j.d.color;
     g.strokeStyle = "#000";
-    g.lineWidth = 1.5;
+    g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(0, 6); g.lineTo(-4.5, -4); g.lineTo(4.5, -4);
+    g.moveTo(0, 9); g.lineTo(-6.5, -6); g.lineTo(6.5, -6);
     g.closePath();
     g.fill();
     g.stroke();
@@ -370,6 +401,24 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
     jadeo.volumen(algunoAgotado ? 0.55 : 0);
     audio.ritmo(1 + peligroMax * 0.06);
 
+    /* --- la ciudad viva --- */
+    const pers = perseguidores.lista;
+    const fpsActivos = js.filter((j) => !j.fuera && !j.salvo).map((j) => j.fp);
+    gente?.actualizar(dt, t, fpsActivos, pers);
+    const golpes = trafico?.actualizar(dt, t, fpsActivos, pers.map((p) => p.pos)) || [];
+    for (const { jugador, dir, fuerza } of golpes) {
+      const j = js.find((o) => o.fp === jugador);
+      if (!j || j.susto > 0) continue;
+      jugador.vel.addScaledVector(dir, fuerza * 1.3);
+      jugador.vy = 3;
+      jugador.enSuelo = false;
+      jugador.temblor = 0.35;
+      jugador.energia = Math.max(0, jugador.energia - 0.3);
+      j.flash = 0.5;
+      hud.flotante(j.i, "🚕 ¡Uy! ¡Casi te atropellan!");
+      red?.vibrar(j.d.id, 300);
+    }
+
     /* --- sombras y lluvia siguen al grupo --- */
     const vivo = js.find((j) => !j.fuera && !j.salvo) || js[0];
     mundo.actualizar(t, vivo.fp.pos);
@@ -449,6 +498,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
     estado = "fin";
     corazon.volumen(0);
     jadeo.volumen(0);
+    murmullo.volumen(0);
     audio.pararMusica(1);
     audio.efecto(resultado === "victoria" ? "victoria" : "derrota", 1);
     setTimeout(() => alTerminar({
@@ -459,9 +509,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
     }), 1800);
   }
 
-  // ?nivel=4 en la URL arranca en otro barrio (para probar)
-  const inicial = Math.min(NIVELES_ESCAPE.length, Math.max(1, Number(new URLSearchParams(location.search).get("nivel")) || 1)) - 1;
-  cargarNivel(inicial);
+  cargarNivel(Math.max(0, Math.min(NIVELES_ESCAPE.length - 1, nivelInicial)));
 
   return {
     actualizar,
@@ -469,12 +517,14 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, alTerminar,
     get perseguidores() { return perseguidores; },
     get mundo() { return mundo; },
     get estado() { return estado; },
+    arepasPendientes: () => arepas.filter((a) => !a.tomada).map((a) => a.pos),
     destruir() {
       limpiarNivel();
       for (const j of js) j.fp?.destruir();
       corazon.parar();
       jadeo.parar();
       ciudad.parar();
+      murmullo.parar();
       scene.fog = null;
       motor.unaVista();
     },

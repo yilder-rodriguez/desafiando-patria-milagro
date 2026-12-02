@@ -28,61 +28,72 @@
     <p class="nota">Gira el celular de lado ↻ · sube el brillo · activa la vibración</p>
   </section>
 
-  <!-- ======== Control tipo Xbox ======== -->
+  <!-- ======== Control tipo Xbox (estilo juegos de disparos en celular) ======== -->
   <section id="control" class="control oculto">
+    <!-- zonas táctiles de fondo: mitad izquierda = moverse, mitad derecha = mirar -->
+    <div id="zonaMover" class="zona zona--mover">
+      <div id="stickL" class="stick"><div class="stick__nub"></div></div>
+      <span class="zona__ayuda">Mover · empuja arriba a fondo para <b>correr</b></span>
+      <span id="avisoCorrer" class="correr">🏃 CORRIENDO</span>
+    </div>
+    <div id="zonaMirar" class="zona zona--mirar">
+      <div id="stickR" class="stick stick--mirar"><div class="stick__nub"></div></div>
+      <span class="zona__ayuda" id="ayudaMirar">Arrastra aquí para mirar</span>
+    </div>
+
     <!-- gatillos y botones de hombro -->
     <div class="hombros">
       <div class="hombro izq">
         <button class="gatillo" data-b="lt">LT<small>Linterna</small></button>
-        <button class="bumper" data-b="lb">LB</button>
+        <button class="bumper" data-b="lb">LB<small>Atrás</small></button>
       </div>
       <div class="info">
         <span id="miColor" class="info__color"></span>
         <b id="miNombre"></b>
         <span id="misVidas"></span>
         <span id="misPuntos" class="info__puntos">0</span>
+        <button id="btnAjustes" class="engranaje" type="button" aria-label="Ajustes">⚙️</button>
       </div>
       <div class="hombro der">
-        <button class="bumper" data-b="rb">RB</button>
+        <button class="bumper" data-b="rb">RB<small>Correr</small></button>
         <button class="gatillo" data-b="rt">RT<small>Correr</small></button>
       </div>
     </div>
 
-    <div class="cuerpo">
-      <!-- lado izquierdo: joystick + cruceta -->
-      <div class="lado">
-        <div class="stick" id="stickL"><div class="stick__nub"></div><small>Mover</small></div>
-        <div class="cruceta">
-          <button data-b="arriba" class="cruz arriba">▲</button>
-          <button data-b="izq" class="cruz izq">◀</button>
-          <button data-b="der" class="cruz der">▶</button>
-          <button data-b="abajo" class="cruz abajo">▼</button>
-        </div>
-      </div>
+    <div class="centro">
+      <button class="mini-btn" data-b="select" title="Mapa">⧉<small>Mapa</small></button>
+      <button class="mini-btn" data-b="start" title="Pausa">≡<small>Pausa</small></button>
+    </div>
 
-      <!-- centro: select / start -->
-      <div class="centro">
-        <button class="mini-btn" data-b="select" title="Mapa">⧉<small>Mapa</small></button>
-        <div class="logo">🇨🇴</div>
-        <button class="mini-btn" data-b="start" title="Pausa">≡<small>Pausa</small></button>
-      </div>
+    <div class="abxy">
+      <button class="cara y" data-b="y">Y<small>Atrás</small></button>
+      <button class="cara x" data-b="x">X<small>Ají</small></button>
+      <button class="cara b" data-b="b">B<small>Agachar</small></button>
+      <button class="cara a" data-b="a">A<small>Saltar</small></button>
+    </div>
 
-      <!-- lado derecho: A B X Y + joystick derecho -->
-      <div class="lado lado--der">
-        <div class="abxy">
-          <button class="cara y" data-b="y">Y<small>Atrás</small></button>
-          <button class="cara x" data-b="x">X<small>Acción</small></button>
-          <button class="cara b" data-b="b">B<small>Agachar</small></button>
-          <button class="cara a" data-b="a">A<small>Saltar</small></button>
-        </div>
-        <div class="stick stick--der" id="stickR"><div class="stick__nub"></div><small>Mirar</small></div>
+    <!-- ajustes del celular -->
+    <div id="panelAjustes" class="panel oculto">
+      <h2>⚙️ Ajustes del control</h2>
+      <label>Sensibilidad al mirar <output id="oSens"></output>
+        <input id="aSens" type="range" min="0.3" max="3" step="0.05" /></label>
+      <div class="fila">Mirar con
+        <span class="opciones">
+          <button type="button" data-mirar="arrastre">👆 Arrastrar</button>
+          <button type="button" data-mirar="joystick">🕹️ Joystick</button>
+        </span>
       </div>
+      <label class="fila">Invertir eje vertical <input id="aInvertir" type="checkbox" /></label>
+      <label class="fila">Vibración <input id="aVibrar" type="checkbox" /></label>
+      <label>Tamaño de los botones <output id="oTam"></output>
+        <input id="aTam" type="range" min="0.8" max="1.3" step="0.05" /></label>
+      <button id="btnCerrarAjustes" class="boton" type="button">Listo</button>
     </div>
 
     <div id="espera" class="espera">
       <p id="esperaTexto">¡Estás dentro! Cuando estén todos…</p>
       <button id="btnEmpezar" class="boton" type="button">▶ ¡EMPEZAR!</button>
-      <small>Consejo: arrastra en el joystick derecho para mirar alrededor</small>
+      <small>Izquierda: moverte (a fondo arriba = correr) · Derecha: arrastra para mirar · ⚙️ para la sensibilidad</small>
     </div>
     <div id="fuera" class="fuera oculto">😵 ¡Te atraparon! Espera la próxima ronda</div>
   </section>

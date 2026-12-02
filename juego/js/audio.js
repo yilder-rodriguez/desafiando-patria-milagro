@@ -1,15 +1,21 @@
+import { AJUSTES } from "./ajustes.js";
 /* =====================================================================
    DESAFIANDO A LA PATRIA MILAGRO — audio.js
-   Música (cumbia y vallenato originales hechos con Python) y efectos de sonido.
+   Música (vallenato original hecho con Python) y efectos de sonido.
    ===================================================================== */
 
 const ARCHIVOS = {
   // música
-  cumbia: "audio/cumbia.mp3",
-  carrera: "audio/carrera.mp3",
-  misterio: "audio/misterio.mp3",
   vallenato: "audio/vallenato.mp3",
   vallenato_noche: "audio/vallenato_noche.mp3",
+  vallenato_puya: "audio/vallenato_puya.mp3",
+  gente: "audio/gente.mp3",
+  grito1: "audio/grito1.mp3",
+  grito2: "audio/grito2.mp3",
+  grito3: "audio/grito3.mp3",
+  bocina: "audio/bocina.mp3",
+  frenazo: "audio/frenazo.mp3",
+  motor: "audio/motor.mp3",
   ciudad: "audio/ciudad.mp3",
   // primera persona
   aterrizaje: "audio/aterrizaje.mp3",
@@ -24,13 +30,9 @@ const ARCHIVOS = {
   linterna: "audio/linterna.mp3",
   // efectos
   salto: "audio/salto.mp3",
-  moneda: "audio/moneda.mp3",
   arepa: "audio/arepa.mp3",
   choque: "audio/choque.mp3",
-  atrapado: "audio/atrapado.mp3",
   nivel: "audio/nivel.mp3",
-  turbo: "audio/turbo.mp3",
-  escudo: "audio/escudo.mp3",
   pito: "audio/pito.mp3",
   ladrido: "audio/ladrido.mp3",
   moto: "audio/moto.mp3",
@@ -58,7 +60,7 @@ export function crearAudio() {
     maestro.gain.value = 0.85;
     maestro.connect(ctx.destination);
     busMusica = ctx.createGain();
-    busMusica.gain.value = 0.55;
+    busMusica.gain.value = 0.55 * (AJUSTES.musica ?? 0.7) / 0.7;
     busMusica.connect(maestro);
   };
 
@@ -145,6 +147,9 @@ export function crearAudio() {
         velocidad: (v) => f.playbackRate.setTargetAtTime(v, ctx.currentTime, 0.3),
         parar: () => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); f.stop(ctx.currentTime + 1); },
       };
+    },
+    volumenMusica(v) {
+      if (busMusica) busMusica.gain.setTargetAtTime(0.55 * v / 0.7, ctx.currentTime, 0.1);
     },
     alternarSilencio() {
       if (!ctx) return false;

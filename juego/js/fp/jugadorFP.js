@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { crearJugador, mat } from "../mundo/personajes.js";
 import { chocaCon } from "../mundo/bogota.js";
+import { AJUSTES } from "../ajustes.js";
 
 const OJOS = 1.65;
 const OJOS_AGACHADO = 1.0;
@@ -63,7 +64,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
   linternaModelo.position.set(0, 0.06, -0.38);
   const vidrioLinterna = new THREE.Mesh(new THREE.CircleGeometry(0.026, 12), new THREE.MeshBasicMaterial({ color: 0x333333 }));
   vidrioLinterna.position.set(0, 0.06, -0.471);
-  brazoD.add(linternaModelo, vidrioLinterna);
+  if (noche) brazoD.add(linternaModelo, vidrioLinterna);     // de día no carga linterna
   brazos.traverse((o) => o.layers.set(10 + indice));
   camara.add(brazos);
 
@@ -145,12 +146,21 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
       const deseo = adelante.multiplyScalar(m.y).add(derecha.multiplyScalar(m.x));
       if (deseo.lengthSq() > 1) deseo.normalize();
       deseo.multiplyScalar(tope);
-      const accel = this.enSuelo ? 14 : 3;          // en el aire casi no se controla (más real)
+      // arranca rápido y frena rápido (control preciso); en el aire se controla poco
+      const frenando = deseo.lengthSq() < this.vel.x * this.vel.x + this.vel.z * this.vel.z;
+      const accel = this.enSuelo ? (frenando ? 20 : 15) : 3;
       this.vel.x += (deseo.x - this.vel.x) * Math.min(1, dt * accel);
       this.vel.z += (deseo.z - this.vel.z) * Math.min(1, dt * accel);
 
       /* --- saltar (A) --- */
-      if (c.oprimio("a") && this.enSuelo && !this.congelado && !this.quieto) {
+      // salto con "colchón": si oprimes A un poquito antes de caer, o justo después
+      // de bajarte de un andén, igual salta (se siente mucho más justo)
+      if (c.oprimio("a")) this.bufferSalto = 0.15;
+      this.bufferSalto = Math.max(0, (this.bufferSalto || 0) - dt);
+      this.coyote = this.enSuelo ? 0.12 : Math.max(0, (this.coyote || 0) - dt);
+      if (this.bufferSalto > 0 && this.coyote > 0 && !this.congelado && !this.quieto) {
+        this.bufferSalto = 0;
+        this.coyote = 0;
         if (this.agachado) this.agachado = false;
         else {
           this.vy = IMPULSO * (this.agotado ? 0.8 : 1);
@@ -162,11 +172,11 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
 
       /* --- mover con colisiones (eje por eje para deslizar en las paredes) --- */
       const nx = this.pos.x + this.vel.x * dt;
-      const b1 = chocaCon(mundo.solidos, nx, this.pos.z, RADIO);
+      const b1 = chocaCon(mundo.solidos, nx, this.pos.z, RADIO) || (mundo.dinamicos && chocaCon(mundo.dinamicos, nx, this.pos.z, RADIO));
       if (!b1 || b1.alto <= this.pos.y + 0.05) this.pos.x = nx;
       else this.vel.x = 0;
       const nz = this.pos.z + this.vel.z * dt;
-      const b2 = chocaCon(mundo.solidos, this.pos.x, nz, RADIO);
+      const b2 = chocaCon(mundo.solidos, this.pos.x, nz, RADIO) || (mundo.dinamicos && chocaCon(mundo.dinamicos, this.pos.x, nz, RADIO));
       if (!b2 || b2.alto <= this.pos.y + 0.05) this.pos.z = nz;
       else this.vel.z = 0;
 
@@ -224,7 +234,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
         camara.rotation.set(this.pitch, this.yaw + (this.mirandoAtras ? Math.PI : 0), Math.sin(this.fase) * 0.012 * intensidad - this.vel.dot(new THREE.Vector3(cos, 0, -sen)) * 0.004);
       }
       // al correr se abre el campo de visión (sensación de velocidad)
-      const fov = 72 + (this.corriendo ? 9 : 0) + tr * 30;
+      const fov = AJUSTES.fov + (this.corriendo ? 8 : 0) + tr * 30;
       if (Math.abs(camara.fov - fov) > 0.05) {
         camara.fov += (fov - camara.fov) * Math.min(1, dt * 6);
         camara.updateProjectionMatrix();

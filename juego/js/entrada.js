@@ -9,6 +9,8 @@
    USB o Bluetooth con la Gamepad API) o teclado + mouse.
    ===================================================================== */
 
+import { AJUSTES } from "./ajustes.js";
+
 export const BOTONES = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "select", "start", "arriba", "abajo", "izq", "der"];
 const vacio = () => ({ lx: 0, ly: 0, rx: 0, ry: 0, ...Object.fromEntries(BOTONES.map((b) => [b, false])) });
 
@@ -31,6 +33,10 @@ window.addEventListener("mouseup", (e) => mouseBotones.delete(e.button));
 
 /* ---------- zona muerta del joystick ---------- */
 const zona = (v, z = 0.15) => (Math.abs(v) < z ? 0 : (v - Math.sign(v) * z) / (1 - z));
+/** curva de respuesta: movimientos chiquitos = puntería fina, a fondo = giro rápido */
+const curva = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.8);
+const GIRO_X = 950;     // "píxeles" por segundo con el joystick a fondo
+const GIRO_Y = 560;
 
 export class Control {
   /**
@@ -45,12 +51,28 @@ export class Control {
     this.ahora = vacio();
     this.mirarX = 0;      // giro de cámara acumulado este cuadro (en "píxeles")
     this.mirarY = 0;
+    this.arrastreX = 0;   // lo que llega del celular arrastrando el dedo (como un mouse)
+    this.arrastreY = 0;
+    this.aFondo = 0;      // segundos con el joystick de mirar a fondo (acelera el giro)
+  }
+
+  /** giro con joystick: curva + aceleración cuando lo sostienes a fondo */
+  _giroJoystick(rx, ry, dt) {
+    const fondo = Math.hypot(rx, ry) > 0.92;
+    this.aFondo = fondo ? this.aFondo + dt : 0;
+    const extra = 1 + Math.min(1, Math.max(0, this.aFondo - 0.3) / 0.5) * 0.8;
+    const s = AJUSTES.sensMando;
+    this.mirarX += curva(rx) * GIRO_X * dt * s * extra;
+    this.mirarY += -curva(ry) * GIRO_Y * dt * s;
   }
 
   /** estado que llega del celular */
   recibir(d) {
     const r = this.remoto;
     for (const k of ["lx", "ly", "rx", "ry"]) r[k] = Math.max(-1, Math.min(1, Number(d[k]) || 0));
+    // arrastre del dedo en la zona de mirar (se va sumando hasta el próximo cuadro)
+    this.arrastreX += Math.max(-400, Math.min(400, Number(d.mx) || 0));
+    this.arrastreY += Math.max(-400, Math.min(400, Number(d.my) || 0));
     const bits = Number(d.btn) || 0;
     BOTONES.forEach((b, i) => (r[b] = Boolean(bits & (1 << i))));
   }
@@ -61,8 +83,10 @@ export class Control {
 
     if (this.fuente === "celular") {
       this.ahora = { ...this.remoto };
-      this.mirarX = this.ahora.rx * 900 * dt;
-      this.mirarY = -this.ahora.ry * 600 * dt;
+      this._giroJoystick(this.ahora.rx, this.ahora.ry, dt);
+      this.mirarX += this.arrastreX * 2.2 * AJUSTES.sensMando;
+      this.mirarY += this.arrastreY * 2.2 * AJUSTES.sensMando;
+      this.arrastreX = this.arrastreY = 0;
     } else if (this.fuente === "mando") {
       const pad = navigator.getGamepads?.()[this.indiceMando];
       const a = vacio();
@@ -79,8 +103,7 @@ export class Control {
         });
       }
       this.ahora = a;
-      this.mirarX = a.rx * 900 * dt;
-      this.mirarY = -a.ry * 600 * dt;
+      this._giroJoystick(a.rx, a.ry, dt);
     } else {
       const t = (c) => teclas.has(c);
       this.ahora = {
@@ -93,19 +116,17 @@ export class Control {
         select: t("Tab"), start: t("KeyP"),
         arriba: t("Digit1"), abajo: t("Digit2"), izq: t("Digit3"), der: t("Digit4"),
       };
-      this.mirarX = mouseX + this.ahora.rx * 700 * dt;
-      this.mirarY = mouseY - this.ahora.ry * 500 * dt;
+      this.mirarX = mouseX * AJUSTES.sensMouse + this.ahora.rx * 700 * dt;
+      this.mirarY = mouseY * AJUSTES.sensMouse - this.ahora.ry * 500 * dt;
       mouseX = mouseY = 0;
     }
+    if (AJUSTES.invertirY) this.mirarY = -this.mirarY;
   }
 
   /** ¿se acaba de oprimir? */
   oprimio(b) { return this.ahora[b] && !this.antes[b]; }
   sostiene(b) { return this.ahora[b]; }
   get movimiento() { return { x: this.ahora.lx, y: this.ahora.ly }; }
-  /** para el modo carrera: mover el joystick a un lado cambia de carril */
-  get izquierda() { return (this.ahora.lx < -0.55 && this.antes.lx >= -0.55) || this.oprimio("izq") || this.oprimio("lb"); }
-  get derecha() { return (this.ahora.lx > 0.55 && this.antes.lx <= 0.55) || this.oprimio("der") || this.oprimio("rb"); }
 }
 
 /** mandos físicos conectados ahora mismo */

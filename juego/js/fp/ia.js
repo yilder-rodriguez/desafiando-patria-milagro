@@ -84,7 +84,7 @@ function crearBuscador(grilla) {
     f[ini] = h(ini);
     padre[ini] = -1;
     let iter = 0;
-    while (monton.length && iter++ < 6000) {
+    while (monton.length && iter++ < 30000) {
       // sacar el menor
       const actual = monton[0];
       const ult = monton.pop();

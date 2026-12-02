@@ -11,15 +11,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mat } from "./personajes.js";
 import { crearObstaculo, texturaTexto } from "./objetos.js";
 
-export const N = 5;            // manzanas por lado
+export const N = 8;            // manzanas por lado (8 × 8 = 64 manzanas, ~280 m de lado)
 export const MANZANA = 24;     // tamaño de una manzana (con andén)
 export const CALLE = 10;       // ancho de la calle
 export const PASO = MANZANA + CALLE;
-export const LIMITE = (N * PASO + CALLE) / 2;      // 90 m
+export const LIMITE = (N * PASO + CALLE) / 2;      // 141 m
 const ANDEN = 2.6;
 const CELDA = 2;               // celda de la grilla de navegación
 
-const centroManzana = (k) => -LIMITE + CALLE + MANZANA / 2 + k * PASO;
+export const centroManzana = (k) => -LIMITE + CALLE + MANZANA / 2 + k * PASO;
 export const centroCalle = (k) => -LIMITE + CALLE / 2 + k * PASO;
 
 /* =====================================================================
@@ -154,41 +154,154 @@ function texturaAnden() {
   return t;
 }
 
-function texturaGrafiti() {
-  const [c, g] = lienzo(256, 128);
-  const textos = ["BOGOTÁ", "PAZ", "PARCHE", "LA 7", "AGUANTE", "NO FUTURE", "PIXEL", "CHIBCHA"];
-  const colores = ["#ff3b8a", "#30e0ff", "#ffd23f", "#7dff6a", "#ff7a1a", "#b06aff"];
-  g.font = `900 ${50 + Math.random() * 20}px Impact, "Arial Black", sans-serif`;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.lineWidth = 10;
-  g.strokeStyle = "#111";
-  const t = textos[(Math.random() * textos.length) | 0];
-  g.save();
-  g.translate(128, 64);
-  g.rotate((Math.random() - 0.5) * 0.3);
-  g.strokeText(t, 0, 0);
-  g.fillStyle = colores[(Math.random() * colores.length) | 0];
-  g.fillText(t, 0, 0);
-  g.restore();
-  return aTextura(c, false);
-}
-
 function texturaCielo(estilo) {
-  const [c, g] = lienzo(4, 512);
-  const grad = g.createLinearGradient(0, 0, 0, 512);
+  // textura "equirectangular": arriba = cenit, abajo = horizonte
+  const [c, g] = lienzo(2048, 1024);
+  const grad = g.createLinearGradient(0, 0, 0, 1024);
   const p = {
-    tarde: ["#3f6fb0", "#9db8d8", "#f2c08a"],
-    lluvia: ["#4a5566", "#7d8896", "#a9b2bc"],
-    noche: ["#03040c", "#0b1024", "#2a2236"],
-    atardecer: ["#2a2d6a", "#c0567a", "#ffb36b"],
+    tarde: ["#2f62b0", "#7fa6dc", "#dfe8f0"],
+    lluvia: ["#3d4654", "#6b7684", "#a3acb6"],
+    noche: ["#01020a", "#070b1e", "#1d1a30"],
+    atardecer: ["#1c2160", "#b04e7c", "#ffb26b"],
   }[estilo];
   grad.addColorStop(0, p[0]);
-  grad.addColorStop(0.6, p[1]);
+  grad.addColorStop(0.62, p[1]);
   grad.addColorStop(1, p[2]);
   g.fillStyle = grad;
-  g.fillRect(0, 0, 4, 512);
+  g.fillRect(0, 0, 2048, 1024);
+  if (estilo === "noche") {
+    // estrellas y luna
+    for (let i = 0; i < 1600; i++) {
+      const y = Math.random() ** 1.6 * 560;
+      g.fillStyle = `rgba(255,255,${200 + Math.random() * 55},${0.3 + Math.random() * 0.7})`;
+      const r = Math.random() < 0.06 ? 2 : 1;
+      g.fillRect(Math.random() * 2048, y, r, r);
+    }
+    const luna = g.createRadialGradient(1500, 260, 0, 1500, 260, 90);
+    luna.addColorStop(0, "rgba(255,250,230,1)");
+    luna.addColorStop(0.25, "rgba(255,250,230,1)");
+    luna.addColorStop(0.32, "rgba(200,210,255,.25)");
+    luna.addColorStop(1, "rgba(200,210,255,0)");
+    g.fillStyle = luna;
+    g.fillRect(1380, 140, 240, 240);
+    // resplandor naranja de la ciudad en el horizonte
+    const ciudad = g.createLinearGradient(0, 760, 0, 1024);
+    ciudad.addColorStop(0, "rgba(255,140,60,0)");
+    ciudad.addColorStop(1, "rgba(255,140,60,.28)");
+    g.fillStyle = ciudad;
+    g.fillRect(0, 760, 2048, 264);
+  } else {
+    // nubes esponjosas (la sabana siempre está nublada)
+    const cantidad = estilo === "lluvia" ? 90 : estilo === "atardecer" ? 40 : 55;
+    for (let i = 0; i < cantidad; i++) {
+      const cx = Math.random() * 2048;
+      const cy = 380 + Math.random() * 480;
+      const ancho = 120 + Math.random() * 260;
+      for (let k = 0; k < 9; k++) {
+        const x = cx + (Math.random() - 0.5) * ancho;
+        const y = cy + (Math.random() - 0.5) * ancho * 0.18;
+        const r = ancho * (0.15 + Math.random() * 0.22);
+        const nube = g.createRadialGradient(x, y, 0, x, y, r);
+        const col = estilo === "atardecer" ? "255,190,170" : estilo === "lluvia" ? "120,128,140" : "255,255,255";
+        nube.addColorStop(0, `rgba(${col},${estilo === "lluvia" ? 0.55 : 0.5})`);
+        nube.addColorStop(1, `rgba(${col},0)`);
+        g.fillStyle = nube;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
+  }
+  const t = aTextura(c, false);
+  t.wrapS = THREE.RepeatWrapping;
+  // toda la imagen va en la mitad de arriba de la esfera (el horizonte queda abajo)
+  t.repeat.set(1, 2);
+  t.offset.set(0, -1);
+  return t;
+}
+
+/** Atlas de letreros de tiendas: 16 filas de 1024×64 */
+const LETREROS = [
+  ["TIENDA DOÑA ROSA", "#ffd23f", "#1a1a1a"], ["PANADERÍA EL TRIGAL", "#8a3b12", "#fff3d6"], ["DROGUERÍA", "#1d8f4a", "#fff"],
+  ["CHANCE · LOTERÍA", "#e23b4e", "#fff"], ["MISCELÁNEA", "#2f80ed", "#fff"], ["CORRIENTAZO $12.000", "#ffffff", "#c8102e"],
+  ["TINTO $1.500", "#3a2414", "#ffd23f"], ["ARREGLO CELULARES", "#111", "#30e0ff"], ["ASADERO EL POLLO", "#ff7a1a", "#fff"],
+  ["FERRETERÍA", "#4a4a52", "#ffd23f"], ["CIGARRERÍA", "#6a1b9a", "#fff"], ["PELUQUERÍA ESTILO", "#ff3b8a", "#fff"],
+  ["EMPANADAS", "#ffb020", "#3a1a00"], ["CERRAJERÍA 24H", "#0d1530", "#ffd23f"], ["FRUTERÍA", "#2fbf6b", "#fff"], ["PAPELERÍA", "#f2f2f2", "#2f80ed"],
+];
+function texturaLetreros() {
+  const [c, g] = lienzo(1024, 1024);
+  LETREROS.forEach(([t, fondo, color], i) => {
+    const y = i * 64;
+    g.fillStyle = fondo;
+    g.fillRect(0, y, 1024, 64);
+    g.fillStyle = "rgba(0,0,0,.25)";
+    g.fillRect(0, y + 58, 1024, 6);
+    g.fillStyle = color;
+    g.font = `900 46px "Arial Black", Impact, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(t, 512, y + 32, 980);
+  });
   return aTextura(c, false);
+}
+/** Atlas de toldos de rayas: 4 filas */
+function texturaToldos() {
+  const [c, g] = lienzo(64, 256);
+  const pares = [["#e23b4e", "#f4f4f4"], ["#2fbf6b", "#f4f4f4"], ["#2f80ed", "#ffd23f"], ["#ff7a1a", "#fff3d6"]];
+  pares.forEach(([a, b], i) => {
+    for (let x = 0; x < 64; x += 16) {
+      g.fillStyle = a; g.fillRect(x, i * 64, 8, 64);
+      g.fillStyle = b; g.fillRect(x + 8, i * 64, 8, 64);
+    }
+  });
+  return aTextura(c, false);
+}
+/** Atlas de grafitis: 2 columnas × 4 filas */
+function texturaGrafitis() {
+  const [c, g] = lienzo(1024, 1024);
+  const textos = ["BOGOTÁ", "PAZ", "PARCHE", "LA 7", "AGUANTE", "CHIBCHA", "NEVERAZO", "BACANO"];
+  const colores = ["#ff3b8a", "#30e0ff", "#ffd23f", "#7dff6a", "#ff7a1a", "#b06aff"];
+  textos.forEach((t, i) => {
+    const x = (i % 2) * 512 + 256;
+    const y = Math.floor(i / 2) * 256 + 128;
+    g.save();
+    g.translate(x, y);
+    g.rotate((Math.random() - 0.5) * 0.25);
+    // manchas de fondo
+    for (let k = 0; k < 6; k++) {
+      g.fillStyle = colores[(i + k) % colores.length] + "55";
+      g.beginPath();
+      g.ellipse((Math.random() - 0.5) * 300, (Math.random() - 0.5) * 120, 60 + Math.random() * 60, 30 + Math.random() * 40, 0, 0, 7);
+      g.fill();
+    }
+    g.font = `900 ${110 - t.length * 4}px Impact, "Arial Black", sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineWidth = 14;
+    g.strokeStyle = "#111";
+    g.strokeText(t, 0, 0, 470);
+    const gr = g.createLinearGradient(0, -50, 0, 50);
+    gr.addColorStop(0, colores[i % colores.length]);
+    gr.addColorStop(1, colores[(i + 2) % colores.length]);
+    g.fillStyle = gr;
+    g.fillText(t, 0, 0, 470);
+    g.restore();
+  });
+  return aTextura(c, false);
+}
+/** plano vertical con UVs de una celda de un atlas */
+function planoAtlas(w, h, u0, v0, u1, v1) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const uv = g.attributes.uv;
+  // PlaneGeometry: (0,1) (1,1) (0,0) (1,0)
+  uv.setXY(0, u0, v1); uv.setXY(1, u1, v1); uv.setXY(2, u0, v0); uv.setXY(3, u1, v0);
+  return g;
+}
+/** orienta una geometría plana hacia la calle según el lado de la casa */
+function haciaCalle(geo, lado, x, y, z, w, d, sale = 0.06) {
+  if (lado === 0) { geo.rotateY(Math.PI); geo.translate(x, y, z - d / 2 - sale); }
+  if (lado === 1) { geo.translate(x, y, z + d / 2 + sale); }
+  if (lado === 2) { geo.rotateY(-Math.PI / 2); geo.translate(x - w / 2 - sale, y, z); }
+  if (lado === 3) { geo.rotateY(Math.PI / 2); geo.translate(x + w / 2 + sale, y, z); }
+  return geo;
 }
 
 /* =====================================================================
@@ -273,47 +386,79 @@ export function crearBogota(scene, cfg) {
   }
   raiz.add(new THREE.Mesh(mergeGeometries(cebras), new THREE.MeshBasicMaterial({ color: noche ? 0x6a6a6a : 0xf2f2f2 })));
 
-  /* ---------- manzanas ---------- */
-  const estilos = cfg.estilo === "centro" ? ["ladrillo", "concreto", "colonial"] : cfg.estilo === "candelaria" ? ["colonial", "colonial", "ladrillo"] : ["ladrillo", "ladrillo", "concreto"];
+  /* ---------- manzanas por ZONAS ----------
+     oriente (cerca de los cerros, -z) = La Candelaria colonial
+     en medio = ladrillo bogotano (tipo Chapinero / Teusaquillo)
+     occidente (+z) = el Centro con edificios altos                        */
+  const corte = { candelaria: [4, 6], ladrillo: [1, 5], centro: [1, 3] }[cfg.estilo] || [2, 5];
+  const zonaDe = (j) => (j <= corte[0] ? "colonial" : j <= corte[1] ? "ladrillo" : "concreto");
   const basePorEstilo = {
-    colonial: ["#f2ede2", "#efe2c4", "#e7d3b0", "#f4f4f4", "#e9c9b0", "#d9e4ea"],
-    ladrillo: ["#9a4b30"],
+    colonial: ["#f2ede2", "#efe2c4", "#e9c9b0", "#d9e4ea"],
+    ladrillo: ["#9a4b30", "#8a4028"],
     concreto: ["#b9b5ad", "#a6a39b", "#c8c2b6", "#8f9399"],
   };
-  // texturas (pocas, para unir geometría por material)
+  // pocas texturas: así se une toda la geometría por material (rápido)
   const materiales = [];
-  for (const e of new Set(estilos)) {
-    for (const base of basePorEstilo[e].slice(0, 4)) {
-      const tex = texturaFachada(e === "concreto" ? "concreto" : e, base, noche);
-      materiales.push({ e, m: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, ...(noche ? { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 } : {}) }), geos: [] });
+  for (const e of ["colonial", "ladrillo", "concreto"]) {
+    for (const base of basePorEstilo[e]) {
+      const tex = texturaFachada(e, base, noche);
+      materiales.push({
+        e,
+        m: new THREE.MeshStandardMaterial({
+          map: tex, roughness: 0.88, bumpMap: tex, bumpScale: e === "ladrillo" ? 0.7 : 0.35,
+          ...(noche ? { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 } : {}),
+        }),
+        geos: [],
+      });
     }
   }
-  const matTecho = mat(cfg.estilo === "candelaria" ? "#9a3e24" : "#5a5a5f");
+  const matTecho = mat("#9a3e24");
+  const matTechoGris = mat("#5a5a5f");
   const techos = [];
+  const techosGris = [];
   const andenes = [];
-  const extras = [];               // { tipo, x, z, rot }
+  const sardineles = [];
+  const extras = [];
+  const geoLetreros = [];
+  const geoToldos = [];
+  const geoGrafitis = [];
+  const geoTroncos = [];
+  const geoCopas = [];
+  const rutasAnden = [];           // manzanas por donde camina la gente
+  const tiendas = [];              // puntos frente a tiendas (para vendedores)
 
-  const PLAZA = [2, 2];
-  const PARQUE = cfg.estilo === "centro" ? [1, 3] : [3, 1];
+  // manzanas especiales
+  const ESPECIALES = new Map([
+    ["3,3", "plaza"], ["4,1", "parque"], ["5,1", "parque2"], ["1,1", "iglesia"], ["6,6", "torre"],
+  ]);
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < N; j++) {
       const cx = centroManzana(i);
       const cz = centroManzana(j);
       andenes.push(new THREE.BoxGeometry(MANZANA, 0.18, MANZANA).translate(cx, 0.09, cz));
-      if (i === PLAZA[0] && j === PLAZA[1]) { extras.push({ tipo: "plaza", x: cx, z: cz }); continue; }
-      if (i === PARQUE[0] && j === PARQUE[1]) { extras.push({ tipo: "parque", x: cx, z: cz }); continue; }
+      // sardinel (borde del andén) pintado
+      sardineles.push(new THREE.BoxGeometry(MANZANA + 0.1, 0.2, 0.2).translate(cx, 0.1, cz - MANZANA / 2));
+      sardineles.push(new THREE.BoxGeometry(MANZANA + 0.1, 0.2, 0.2).translate(cx, 0.1, cz + MANZANA / 2));
+      sardineles.push(new THREE.BoxGeometry(0.2, 0.2, MANZANA + 0.1).translate(cx - MANZANA / 2, 0.1, cz));
+      sardineles.push(new THREE.BoxGeometry(0.2, 0.2, MANZANA + 0.1).translate(cx + MANZANA / 2, 0.1, cz));
+      rutasAnden.push({ cx, cz, mitad: MANZANA / 2 - 1.6 });
+      const especial = ESPECIALES.get(`${i},${j}`);
+      if (especial) { extras.push({ tipo: especial, x: cx, z: cz }); continue; }
 
-      // casas alrededor del borde de la manzana, mirando a la calle
+      const zona = zonaDe(j);
       const nucleo = MANZANA - ANDEN * 2;
       solido(cx, cz, nucleo, nucleo);
       for (const lado of [0, 1, 2, 3]) {
         let s = -nucleo / 2;
         while (s < nucleo / 2 - 1) {
           const ancho = Math.min(nucleo / 2 - s, 5 + Math.random() * 4);
-          const e = estilos[(Math.random() * estilos.length) | 0];
+          // de vez en cuando se cuela una casa de otra zona (como en la Bogotá real)
+          const e = Math.random() < 0.15 ? ["colonial", "ladrillo", "concreto"][(Math.random() * 3) | 0] : zona;
           const opciones = materiales.filter((m) => m.e === e);
           const mm = opciones[(Math.random() * opciones.length) | 0];
-          const alto = e === "colonial" ? 6 + Math.random() * 3 : cfg.estilo === "centro" && Math.random() < 0.25 ? 18 + Math.random() * 22 : 8 + Math.random() * 7;
+          const alto = e === "colonial" ? 6 + Math.random() * 3.5
+            : e === "concreto" ? (Math.random() < 0.35 ? 22 + Math.random() * 30 : 10 + Math.random() * 10)
+              : 8 + Math.random() * 8;
           const fondo = 7;
           let x, z, w, d;
           if (lado === 0) { x = cx + s + ancho / 2; z = cz - nucleo / 2 + fondo / 2; w = ancho; d = fondo; }
@@ -321,23 +466,59 @@ export function crearBogota(scene, cfg) {
           if (lado === 2) { x = cx - nucleo / 2 + fondo / 2; z = cz + s + ancho / 2; w = fondo; d = ancho; }
           if (lado === 3) { x = cx + nucleo / 2 - fondo / 2; z = cz + s + ancho / 2; w = fondo; d = ancho; }
           mm.geos.push(cajaFachada(w - 0.05, alto, d - 0.05, x, alto / 2, z));
-          // alero de teja para las coloniales
           if (e === "colonial") {
+            // alero de teja de barro
             const alero = lado < 2 ? new THREE.BoxGeometry(w + 0.2, 0.25, 1.6) : new THREE.BoxGeometry(1.6, 0.25, d + 0.2);
             const ox = lado === 2 ? -fondo / 2 : lado === 3 ? fondo / 2 : 0;
             const oz = lado === 0 ? -fondo / 2 : lado === 1 ? fondo / 2 : 0;
             techos.push(alero.translate(x + ox, alto + 0.1, z + oz));
-          } else if (Math.random() < 0.4) {
-            techos.push(new THREE.BoxGeometry(1.4, 1.4, 1.4).translate(x, alto + 0.7, z));       // tanque de agua
+          } else if (Math.random() < 0.45) {
+            techosGris.push(new THREE.BoxGeometry(1.4, 1.4, 1.4).translate(x, alto + 0.7, z));       // tanque de agua
+            if (Math.random() < 0.4) techosGris.push(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 4).translate(x + 0.5, alto + 1.25, z + 0.5));   // antena
           }
-          // grafiti en algunas paredes
-          if (Math.random() < 0.18 && e !== "colonial") extras.push({ tipo: "grafiti", x, z, lado, w, d });
+          // tienda en el primer piso: letrero + toldo de rayas
+          const largoFachada = lado < 2 ? w : d;
+          if (Math.random() < 0.45 && largoFachada > 4.5) {
+            const fila = (Math.random() * LETREROS.length) | 0;
+            const ancho2 = Math.min(largoFachada - 0.8, 5.2);
+            geoLetreros.push(haciaCalle(planoAtlas(ancho2, 0.62, 0, 1 - (fila + 1) / 16, 1, 1 - fila / 16), lado, x, 3.25, z, w, d));
+            const color = (Math.random() * 4) | 0;
+            const toldo = planoAtlas(ancho2, 1.3, 0, 1 - (color + 1) / 4, 1, 1 - color / 4);
+            toldo.rotateX(-0.95);          // inclinado hacia la calle
+            toldo.translate(0, 0, 0.55);
+            geoToldos.push(haciaCalle(toldo, lado, x, 2.6, z, w, d, 0.02));
+            const sale = 1.4;
+            tiendas.push({
+              x: x + (lado === 2 ? -w / 2 - sale : lado === 3 ? w / 2 + sale : 0),
+              z: z + (lado === 0 ? -d / 2 - sale : lado === 1 ? d / 2 + sale : 0),
+            });
+          } else if (Math.random() < 0.2 && e !== "colonial") {
+            const k = (Math.random() * 8) | 0;
+            const u0 = (k % 2) * 0.5;
+            const v1 = 1 - Math.floor(k / 2) * 0.25;
+            geoGrafitis.push(haciaCalle(planoAtlas(Math.min(largoFachada - 0.5, 4.5), 2.2, u0, v1 - 0.25, u0 + 0.5, v1), lado, x, 1.5, z, w, d, 0.05));
+          }
           s += ancho;
         }
       }
-      // relleno del centro de la manzana
+      // relleno del centro de la manzana (patio)
       const relleno = materiales[(Math.random() * materiales.length) | 0];
       relleno.geos.push(cajaFachada(nucleo - 14, 6, nucleo - 14, cx, 3, cz));
+
+      // árboles del andén (no en La Candelaria, que es de piedra)
+      if (zona !== "colonial") {
+        for (const [dx, dz] of [[-0.5, -1], [0.5, 1], [-1, 0.5], [1, -0.5]]) {
+          if (Math.random() < 0.45) continue;
+          const x = cx + (Math.abs(dx) === 1 ? dx * (MANZANA / 2 - 0.7) : dx * 10);
+          const z = cz + (Math.abs(dz) === 1 ? dz * (MANZANA / 2 - 0.7) : dz * 10);
+          const alto = 3 + Math.random() * 1.5;
+          geoTroncos.push(new THREE.CylinderGeometry(0.12, 0.18, alto, 6).translate(x, alto / 2, z));
+          const copa = new THREE.IcosahedronGeometry(1.5 + Math.random() * 0.6, 1);
+          copa.scale(1, 1.15, 1);
+          geoCopas.push(copa.translate(x, alto + 1.2, z));
+          solido(x, z, 0.4, 0.4, 6);
+        }
+      }
     }
   }
   for (const m of materiales) {
@@ -351,23 +532,33 @@ export function crearBogota(scene, cfg) {
     t.castShadow = true;
     raiz.add(t);
   }
+  if (techosGris.length) raiz.add(new THREE.Mesh(mergeGeometries(techosGris), matTechoGris));
   const mAnden = new THREE.Mesh(mergeGeometries(andenes), new THREE.MeshStandardMaterial({ map: (() => { const t = texturaAnden(); t.repeat.set(6, 6); return t; })(), roughness: 0.9 }));
   mAnden.receiveShadow = true;
   raiz.add(mAnden);
+  raiz.add(new THREE.Mesh(mergeGeometries(sardineles), mat(cfg.estilo === "candelaria" ? "#bdb6a8" : "#d8d4cc")));
+  if (geoLetreros.length) {
+    const tex = texturaLetreros();
+    raiz.add(new THREE.Mesh(mergeGeometries(geoLetreros), new THREE.MeshStandardMaterial({
+      map: tex, roughness: 0.6, ...(noche ? { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.85 } : {}),
+    })));
+  }
+  if (geoToldos.length) raiz.add(Object.assign(new THREE.Mesh(mergeGeometries(geoToldos), new THREE.MeshStandardMaterial({ map: texturaToldos(), roughness: 0.8, side: THREE.DoubleSide })), { castShadow: true }));
+  if (geoGrafitis.length) raiz.add(new THREE.Mesh(mergeGeometries(geoGrafitis), new THREE.MeshStandardMaterial({ map: texturaGrafitis(), roughness: 0.9, transparent: true, alphaTest: 0.05 })));
+  if (geoTroncos.length) {
+    raiz.add(new THREE.Mesh(mergeGeometries(geoTroncos), mat("#5a3a22")));
+    const copas = new THREE.Mesh(mergeGeometries(geoCopas), mat(cfg.hora === "atardecer" ? "#4a6a2a" : "#3a7a35", { flatShading: true }));
+    copas.castShadow = true;
+    raiz.add(copas);
+  }
 
-  /* ---------- plaza (tipo Plaza de Bolívar) y parque ---------- */
+  /* ---------- lugares especiales ---------- */
+  let torre = null;
   for (const ex of extras) {
     if (ex.tipo === "plaza") crearPlaza(estaticos, ex.x, ex.z, solido, noche);
-    if (ex.tipo === "parque") crearParque(estaticos, ex.x, ex.z, solido);
-    if (ex.tipo === "grafiti") {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), new THREE.MeshStandardMaterial({ map: texturaGrafiti(), transparent: true, roughness: 0.9 }));
-      const desf = 0.06;
-      if (ex.lado === 0) { p.position.set(ex.x, 1.6, ex.z - ex.d / 2 - desf); p.rotation.y = Math.PI; }
-      if (ex.lado === 1) { p.position.set(ex.x, 1.6, ex.z + ex.d / 2 + desf); }
-      if (ex.lado === 2) { p.position.set(ex.x - ex.w / 2 - desf, 1.6, ex.z); p.rotation.y = -Math.PI / 2; }
-      if (ex.lado === 3) { p.position.set(ex.x + ex.w / 2 + desf, 1.6, ex.z); p.rotation.y = Math.PI / 2; }
-      raiz.add(p);
-    }
+    if (ex.tipo === "parque" || ex.tipo === "parque2") crearParque(estaticos, ex.x, ex.z, solido, ex.tipo === "parque");
+    if (ex.tipo === "iglesia") crearIglesia(estaticos, ex.x, ex.z, solido, noche);
+    if (ex.tipo === "torre") torre = crearTorre(raiz, ex.x, ex.z, solido, noche);
   }
 
   /* ---------- postes, faroles y cables de luz ---------- */
@@ -437,9 +628,9 @@ export function crearBogota(scene, cfg) {
   const coloresCarro = ["#c8102e", "#f2f2f2", "#2a2a30", "#ffd23f", "#2f80ed", "#8a8f99"];
   for (let k = 0; k <= N; k++) {
     for (let m = 0; m < N; m++) {
-      if (Math.random() < 0.55) {
+      if (Math.random() < 0.32) {
         const vertical = Math.random() < 0.5;
-        const c = centroCalle(k) + (Math.random() < 0.5 ? -1 : 1) * (CALLE / 2 - 1.3);
+        const c = centroCalle(k) + (Math.random() < 0.5 ? -1 : 1) * (CALLE / 2 - 1.2);
         const s = centroManzana(m) + (Math.random() - 0.5) * 10;
         const x = vertical ? c : s;
         const z = vertical ? s : c;
@@ -452,21 +643,17 @@ export function crearBogota(scene, cfg) {
       }
     }
   }
-  for (let n = 0; n < 9; n++) {
-    const i = (Math.random() * N) | 0;
-    const j = (Math.random() * N) | 0;
-    if ((i === PLAZA[0] && j === PLAZA[1]) || (i === PARQUE[0] && j === PARQUE[1])) continue;
-    const lado = (Math.random() * 4) | 0;
-    const cx = centroManzana(i);
-    const cz = centroManzana(j);
-    const o = crearObstaculo("carreta");
-    const off = MANZANA / 2 - 1.3;
-    const x = cx + (lado === 2 ? -off : lado === 3 ? off : (Math.random() - 0.5) * 12);
-    const z = cz + (lado === 0 ? -off : lado === 1 ? off : (Math.random() - 0.5) * 12);
-    o.grupo.position.set(x, 0.18, z);
+  // carretas de vendedores frente a algunas tiendas (ahí se para un vendedor)
+  const vendedores = [];
+  const mezcla = tiendas.sort(() => Math.random() - 0.5).slice(0, 16);
+  for (const t of mezcla) {
+    const o = crearObstaculo(Math.random() < 0.5 ? "carreta" : "silleta");
+    o.grupo.position.set(t.x, 0.18, t.z);
     o.grupo.scale.setScalar(0.8);
+    o.grupo.rotation.y = Math.random() * Math.PI;
     estaticos.add(o.grupo);
-    solido(x, z, 1.6, 1.6, 2);
+    solido(t.x, t.z, 1.4, 1.4, 2);
+    vendedores.push({ x: t.x + 0.9, z: t.z + 0.9 });
   }
 
   /* ---------- límites: edificios altos alrededor y cerros orientales ---------- */
@@ -509,6 +696,7 @@ export function crearBogota(scene, cfg) {
   /* ---------- la estación de TransMilenio (la salida) ---------- */
   const salida = new THREE.Vector3(centroCalle(N) - 0.5, 0, centroManzana(0));
   const estacion = crearEstacion();
+  solido(salida.x + 0.2, salida.z, 3.4, 13.6, 4);       // la estación es sólida, se entra por la puerta
   estacion.grupo.position.copy(salida);
   raiz.add(estacion.grupo);
 
@@ -544,6 +732,10 @@ export function crearBogota(scene, cfg) {
   return {
     sol,
     solidos,
+    dinamicos: [],               // carros en movimiento (los llena el tráfico)
+    rutasAnden,
+    vendedores,
+    calles: { n: N, centro: centroCalle, ancho: CALLE },
     salida,
     estacion,
     grilla: { tam, celda: CELDA, caminable, origen: -LIMITE },
@@ -560,6 +752,7 @@ export function crearBogota(scene, cfg) {
     },
     actualizar(t, centro) {
       estacion.animar(t);
+      torre?.animar(t);
       // la sombra del sol sigue a los jugadores
       sol.position.set(centro.x - 40, 60, centro.z + 25);
       sol.target.position.set(centro.x, 0, centro.z);
@@ -584,7 +777,7 @@ export function crearBogota(scene, cfg) {
 }
 
 /** une todas las mallas de un grupo en una sola por material (muchas menos llamadas de dibujo) */
-function hornear(grupo) {
+export function hornear(grupo) {
   grupo.updateMatrixWorld(true);
   const porMaterial = new Map();
   const sueltos = [];
@@ -620,7 +813,7 @@ export function chocaCon(solidos, x, z, r) {
 /* =====================================================================
    PIEZAS
    ===================================================================== */
-function crearCarro(color, taxi) {
+export function crearCarro(color, taxi) {
   const g = new THREE.Group();
   const c = mat(color, { metalness: 0.5, roughness: 0.35 });
   const vidrio = mat("#1c2633", { metalness: 0.8, roughness: 0.1 });
@@ -656,7 +849,9 @@ function crearCarro(color, taxi) {
 
 function crearPlaza(raiz, cx, cz, solido, noche) {
   // piso de la plaza
-  const piso = new THREE.Mesh(new THREE.BoxGeometry(MANZANA - 0.4, 0.2, MANZANA - 0.4), mat("#bdb6a8", { flatShading: false }));
+  const texPiedra = texturaAsfalto("candelaria");
+  texPiedra.repeat.set(5, 5);
+  const piso = new THREE.Mesh(new THREE.BoxGeometry(MANZANA - 0.4, 0.2, MANZANA - 0.4), new THREE.MeshStandardMaterial({ map: texPiedra, color: 0xd8d0c0, roughness: 0.85 }));
   piso.position.set(cx, 0.1, cz);
   piso.receiveShadow = true;
   raiz.add(piso);
@@ -710,14 +905,113 @@ function crearPlaza(raiz, cx, cz, solido, noche) {
   }
 }
 
-function crearParque(raiz, cx, cz, solido) {
+function crearIglesia(raiz, cx, cz, solido, noche) {
+  // plazoleta de piedra
+  const piso = new THREE.Mesh(new THREE.BoxGeometry(MANZANA - 0.4, 0.22, MANZANA - 0.4), mat("#b8ad98", { flatShading: false }));
+  piso.position.set(cx, 0.11, cz);
+  piso.receiveShadow = true;
+  raiz.add(piso);
+  const blanco = mat("#f3efe6");
+  const teja = mat("#a5442a");
+  const g = new THREE.Group();
+  const nave = new THREE.Mesh(new THREE.BoxGeometry(9, 9, 16), blanco);
+  nave.position.set(0, 4.5, -2);
+  const techo = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 6.6, 4, 4, 1), teja);
+  techo.rotation.y = Math.PI / 4;
+  techo.scale.set(1, 1, 2.2);
+  techo.position.set(0, 11, -2);
+  const torre = new THREE.Mesh(new THREE.BoxGeometry(3.4, 18, 3.4), blanco);
+  torre.position.set(0, 9, 6.6);
+  const campanario = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3, 3.8), mat("#e7dcc6"));
+  campanario.position.set(0, 16.5, 6.6);
+  const cupula = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4, 4), teja);
+  cupula.rotation.y = Math.PI / 4;
+  cupula.position.set(0, 20, 6.6);
+  const cruz = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.4, 0.15), mat("#d4af37", { metalness: 0.8 }));
+  cruz.position.set(0, 22.6, 6.6);
+  const cruz2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 0.15), cruz.material);
+  cruz2.position.set(0, 22.9, 6.6);
+  const puerta = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.6, 0.2), mat("#4a2c16"));
+  puerta.position.set(0, 1.8, 8.35);
+  const reloj = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: noche ? 0xfff2c0 : 0xf8f8f0 }));
+  reloj.position.set(0, 13, 8.32);
+  g.add(nave, techo, torre, campanario, cupula, cruz, cruz2, puerta, reloj);
+  g.traverse((o) => (o.castShadow = true));
+  g.position.set(cx, 0.2, cz - 1);
+  raiz.add(g);
+  solido(cx, cz - 3, 9.2, 16.4, 12);
+  solido(cx, cz + 5.6, 3.6, 3.6, 18);
+}
+
+/** Torre alta del Centro: de noche se ilumina con colores que cambian */
+function crearTorre(raiz, cx, cz, solido, noche) {
+  const g = new THREE.Group();
+  const vidrio = new THREE.MeshStandardMaterial({ color: 0x5a7a9a, metalness: 0.7, roughness: 0.15, emissive: noche ? 0x223355 : 0x000000 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(16, 6, 16), mat("#7a7a80"));
+  base.position.y = 3;
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(11, 90, 11), vidrio);
+  cuerpo.position.y = 51;
+  const corona = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 8), mat("#3a3a40"));
+  corona.position.y = 100;
+  const antena = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.3, 14, 6), mat("#cccccc", { metalness: 0.8 }));
+  antena.position.y = 111;
+  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020, fog: false }));
+  foco.position.y = 118;
+  // franjas de luces LED en las esquinas
+  const led = new THREE.MeshBasicMaterial({ color: 0xffd23f, fog: false, transparent: true, opacity: noche ? 1 : 0.25 });
+  for (const [x, z] of [[-5.6, -5.6], [5.6, -5.6], [-5.6, 5.6], [5.6, 5.6]]) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.4, 90, 0.4), led);
+    f.position.set(x, 51, z);
+    g.add(f);
+  }
+  g.add(base, cuerpo, corona, antena, foco);
+  g.traverse((o) => (o.castShadow = true));
+  g.position.set(cx, 0.18, cz);
+  raiz.add(g);
+  solido(cx, cz, 16.2, 16.2, 100);
+  const colores = [0xffd23f, 0x2f80ed, 0xe23b4e, 0x2fbf6b, 0xff3b8a, 0x30e0ff];
+  return {
+    animar(t) {
+      if (!noche) return;
+      const k = Math.floor(t / 2.5) % colores.length;
+      const mezcla = (t % 2.5) / 2.5;
+      led.color.setHex(colores[k]).lerp(new THREE.Color(colores[(k + 1) % colores.length]), mezcla);
+      foco.visible = Math.floor(t * 1.5) % 2 === 0;
+    },
+  };
+}
+
+function crearParque(raiz, cx, cz, solido, conFuente = false) {
   const pasto = new THREE.Mesh(new THREE.BoxGeometry(MANZANA - 1, 0.22, MANZANA - 1), mat("#4a7a3a", { flatShading: false }));
   pasto.position.set(cx, 0.11, cz);
   pasto.receiveShadow = true;
   raiz.add(pasto);
+  if (conFuente) {
+    // fuente de agua en el centro
+    const borde = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.2, 0.7, 24), mat("#cfc8b8"));
+    borde.position.set(cx, 0.35, cz);
+    const agua = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x4a90c0, metalness: 0.3, roughness: 0.1 }));
+    agua.position.set(cx, 0.66, cz);
+    const centro = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 2.4, 10), mat("#cfc8b8"));
+    centro.position.set(cx, 1.2, cz);
+    const taza = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.4, 0.4, 16), mat("#cfc8b8"));
+    taza.position.set(cx, 2.4, cz);
+    raiz.add(borde, agua, centro, taza);
+    solido(cx, cz, 6, 6, 0.7);
+  }
+  // senderos
+  for (const r of [0, Math.PI / 2]) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(MANZANA - 1, 0.05, 2), mat("#c9b892"));
+    s.rotation.y = r;
+    s.position.set(cx, 0.24, cz);
+    raiz.add(s);
+  }
   for (let i = 0; i < 9; i++) {
-    const x = cx + (Math.random() - 0.5) * 18;
-    const z = cz + (Math.random() - 0.5) * 18;
+    let x = cx + (Math.random() - 0.5) * 18;
+    let z = cz + (Math.random() - 0.5) * 18;
+    if (Math.abs(x - cx) < 4.5 && Math.abs(z - cz) < 4.5) x += 7;
+    if (Math.abs(x - cx) < 1.5) x += 3;
+    if (Math.abs(z - cz) < 1.5) z += 3;
     const arbol = new THREE.Group();
     const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 4, 7), mat("#5a3a22"));
     tronco.position.y = 2;

@@ -8,8 +8,9 @@ import { crearAudio } from "./audio.js";
 import { crearHud } from "./hud.js";
 import { Control, teclaInicio, mandosConectados, mandoOprimioA } from "./entrada.js";
 import { conectarPantalla, direccionControl } from "./red.js";
-import { crearCarrera } from "./modos/carrera.js";
 import { crearModoEscape } from "./modos/escape.js";
+import { NIVELES_ESCAPE } from "./mundo/niveles.js";
+import { montarPanelAjustes, alCambiarAjustes, AJUSTES } from "./ajustes.js";
 import {
   crearJugador, crearAgenteTransito, crearPerro, crearCobradorMoto, crearToro,
   crearLlorona, crearPatasola, crearMohan, crearSombreron, mat,
@@ -25,7 +26,7 @@ const audio = crearAudio();
 const hud = crearHud();
 let red = null;
 let pantalla = "portada";       // portada | sala | juego | resultados
-let modo = "escape";
+let nivelInicial = Math.min(NIVELES_ESCAPE.length, Math.max(1, Number(new URLSearchParams(location.search).get("nivel")) || 1)) - 1;
 let juego = null;
 let vitrina = null;
 
@@ -217,11 +218,25 @@ function pintarPuestos() {
   $("#avisoMando").textContent = mandosConectados().length ? "🎮 Mando detectado: oprime A para unirte" : "🎮 ¿Tienes control de Xbox o PlayStation? Conéctalo y oprime A";
 }
 
-document.querySelectorAll(".modo").forEach((b) => b.addEventListener("click", () => {
-  modo = b.dataset.modo;
-  document.querySelectorAll(".modo").forEach((x) => x.classList.toggle("activo", x === b));
-  audio.efecto("clic", 0.5);
-}));
+/* selector de barrio */
+const ICONO_HORA = { tarde: "☀️", lluvia: "🌧️", atardecer: "🌇", noche: "🌙" };
+function pintarBarrios() {
+  const caja = $("#barrios");
+  caja.replaceChildren();
+  NIVELES_ESCAPE.forEach((n, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `barrio ${i === nivelInicial ? "activo" : ""} hora-${n.hora}`;
+    b.innerHTML = `<span class="barrio__num">${i + 1}</span><b></b><small>${ICONO_HORA[n.hora]} ${n.tipos.length} perseguidores</small>`;
+    b.querySelector("b").textContent = n.barrio;
+    b.addEventListener("click", () => { nivelInicial = i; audio.efecto("clic", 0.5); pintarBarrios(); });
+    caja.appendChild(b);
+  });
+}
+pintarBarrios();
+montarPanelAjustes($("#ajustesSala"));
+montarPanelAjustes($("#ajustesPausa"));
+alCambiarAjustes((a) => { motor.calidad(a.calidad); audio.volumenMusica?.(a.musica); });
 
 /* =====================================================================
    JUEGO
@@ -237,16 +252,15 @@ function empezar() {
   $("#resultados").classList.add("oculto");
   hud.limpiar();
   hud.mostrar(true);
-  red?.todos({ tipo: "juego", modo });
+  red?.todos({ tipo: "juego", modo: "escape" });
   // con teclado se mira con el mouse (bloquea el puntero)
   if ([...jugadores.values()].some((j) => j.fuente === "teclado")) {
-    try { $("#lienzo").requestPointerLock?.(); } catch { /* */ }
+    bloquearMouse();
     $("#tipMouse").hidden = false;
   }
 
   const lista = [...jugadores.values()].sort((a, b) => a.id - b.id);
-  const crear = modo === "carrera" ? crearCarrera : crearModoEscape;
-  juego = crear({ motor, audio, red, hud, jugadores: lista, alTerminar: mostrarResultados, alPausar: alternarPausa });
+  juego = crearModoEscape({ motor, audio, red, hud, jugadores: lista, nivelInicial, alTerminar: mostrarResultados, alPausar: alternarPausa });
   motor.usar((dt, t) => juego?.actualizar(dt, t));
   window.__juego = juego;
 }
@@ -280,10 +294,10 @@ function mostrarResultados(r) {
   juego = null;
   vitrina = crearVitrina();
   motor.usar(menu);
-  $("#resultadoTitulo").textContent = r.resultado === "victoria" ? "¡LO LOGRARON! 🇨🇴" : "¡LOS ATRAPARON!";
   $("#resultadoSub").textContent = r.resultado === "victoria"
     ? "Escaparon de toda Colombia. ¡Qué berraquera!"
     : `Llegaron hasta el nivel ${r.nivel} · ${r.ciudad}`;
+  if (r.resultado === "victoria") $("#resultadoSub").textContent = "Escaparon de toda Bogotá. ¡Qué berraquera!";
   $("#resultadoTitulo").textContent = r.resultado === "victoria" ? "¡LO LOGRARON! 🇨🇴" : "¡LOS ATRAPARON! 😱";
   const podio = $("#podio");
   podio.replaceChildren();
@@ -304,9 +318,33 @@ function mostrarResultados(r) {
    ===================================================================== */
 $("#btnJugar").addEventListener("click", irASala);
 $("#btnTeclado").addEventListener("click", agregarTeclado);
-$("#pausa").addEventListener("click", () => {
+function bloquearMouse() {
+  const c = $("#lienzo");
+  // movimiento "crudo" del mouse (sin aceleración de Windows) cuando el navegador lo permite
+  try {
+    const p = c.requestPointerLock?.({ unadjustedMovement: true });
+    p?.catch?.(() => { try { c.requestPointerLock?.(); } catch { /* */ } });
+  } catch { try { c.requestPointerLock?.(); } catch { /* */ } }
+}
+const hayTeclado = () => [...jugadores.values()].some((j) => j.fuente === "teclado");
+$("#btnSeguir").addEventListener("click", () => {
   alternarPausa();
-  if ([...jugadores.values()].some((j) => j.fuente === "teclado")) try { $("#lienzo").requestPointerLock?.(); } catch { /* */ }
+  if (hayTeclado()) bloquearMouse();
+});
+$("#btnSalir").addEventListener("click", () => {
+  // salir de la partida y volver a la sala (los jugadores siguen conectados)
+  motor.pausar(false);
+  $("#pausa").classList.add("oculto");
+  hud.mostrar(false);
+  hud.limpiar();
+  juego?.destruir();
+  juego = null;
+  audio.pararMusica?.(0.5);
+  red?.todos({ tipo: "resultados", resultado: "salir" });
+  vitrina = crearVitrina();
+  motor.usar(menu);
+  pantalla = "resultados";
+  irASala();
 });
 $("#btnEmpezar").addEventListener("click", empezar);
 $("#btnOtraVez").addEventListener("click", empezar);
@@ -316,9 +354,7 @@ $("#btnMenu").addEventListener("click", () => {
 });
 // clic en el juego: vuelve a capturar el mouse
 $("#lienzo").addEventListener("click", () => {
-  if (pantalla === "juego" && !motor.pausado && [...jugadores.values()].some((j) => j.fuente === "teclado")) {
-    try { $("#lienzo").requestPointerLock?.(); } catch { /* */ }
-  }
+  if (pantalla === "juego" && !motor.pausado && hayTeclado()) bloquearMouse();
 });
 let pausaPorMouse = false;
 document.addEventListener("pointerlockchange", () => {

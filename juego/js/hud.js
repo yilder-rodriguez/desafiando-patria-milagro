@@ -27,7 +27,7 @@ export function crearHud() {
       </div>
       <div class="vista__objetivo"></div>
       <div class="vista__brujula"><i></i><span></span></div>
-      <canvas class="vista__mapa" width="150" height="150"></canvas>
+      <canvas class="vista__mapa" width="300" height="300"></canvas>
       <div class="vista__abajo">
         <div class="vista__energia"><i></i></div>
         <span class="vista__aji"></span>

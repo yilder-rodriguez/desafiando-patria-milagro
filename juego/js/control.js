@@ -65,32 +65,130 @@ function conectar(sala, nombre) {
 }
 const enviar = (d) => ws?.readyState === 1 && ws.send(JSON.stringify(d));
 
-/* ---------------- joysticks (multitáctil con pointer events) ---------------- */
-function joystick(el, alMover) {
-  const nub = el.querySelector(".stick__nub");
+/* ---------------- ajustes del celular (se guardan) ---------------- */
+const aj = { sens: 1, mirar: "arrastre", invertir: false, vibrar: true, tam: 1 };
+try { Object.assign(aj, JSON.parse(localStorage.getItem("ajustesControl") || "{}")); } catch { /* */ }
+function guardarAj() {
+  try { localStorage.setItem("ajustesControl", JSON.stringify(aj)); } catch { /* */ }
+  $("#oSens").textContent = `${aj.sens.toFixed(2)}×`;
+  $("#oTam").textContent = `${Math.round(aj.tam * 100)}%`;
+  $("#aSens").value = aj.sens;
+  $("#aTam").value = aj.tam;
+  $("#aInvertir").checked = aj.invertir;
+  $("#aVibrar").checked = aj.vibrar;
+  document.querySelectorAll("[data-mirar]").forEach((b) => b.classList.toggle("activo", b.dataset.mirar === aj.mirar));
+  $("#zonaMirar").classList.toggle("modo-joystick", aj.mirar === "joystick");
+  $("#ayudaMirar").textContent = aj.mirar === "joystick" ? "Joystick para mirar" : "Arrastra aquí para mirar";
+  $("#control").style.setProperty("--tam", aj.tam);
+}
+$("#aSens").addEventListener("input", (e) => { aj.sens = Number(e.target.value); guardarAj(); });
+$("#aTam").addEventListener("input", (e) => { aj.tam = Number(e.target.value); guardarAj(); });
+$("#aInvertir").addEventListener("change", (e) => { aj.invertir = e.target.checked; guardarAj(); });
+$("#aVibrar").addEventListener("change", (e) => { aj.vibrar = e.target.checked; guardarAj(); });
+document.querySelectorAll("[data-mirar]").forEach((b) => b.addEventListener("click", () => { aj.mirar = b.dataset.mirar; guardarAj(); }));
+$("#btnAjustes").addEventListener("click", () => $("#panelAjustes").classList.remove("oculto"));
+$("#btnCerrarAjustes").addEventListener("click", () => $("#panelAjustes").classList.add("oculto"));
+guardarAj();
+
+/* ---------------- moverse: joystick FLOTANTE (aparece donde pones el dedo) ---------------- */
+let corriendoBloqueado = false;
+function joystickFlotante(zonaEl, stickEl, alMover, alSoltar) {
+  const nub = stickEl.querySelector(".stick__nub");
   let dedo = null;
-  const mover = (e) => {
-    const r = el.getBoundingClientRect();
-    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-    const l = Math.hypot(dx, dy);
-    if (l > 1) { dx /= l; dy /= l; }
-    nub.style.transform = `translate(${dx * 55}%, ${dy * 55}%)`;
-    alMover(+dx.toFixed(2), +(-dy).toFixed(2));
+  let cx = 0;
+  let cy = 0;
+  const radio = () => stickEl.offsetWidth / 2;
+  const colocar = (x, y) => {
+    const r = zonaEl.getBoundingClientRect();
+    stickEl.style.left = `${x - r.left}px`;
+    stickEl.style.top = `${y - r.top}px`;
   };
-  el.addEventListener("pointerdown", (e) => { dedo = e.pointerId; el.setPointerCapture(dedo); mover(e); vibrar(8); });
-  el.addEventListener("pointermove", (e) => e.pointerId === dedo && mover(e));
+  zonaEl.addEventListener("pointerdown", (e) => {
+    if (dedo !== null) return;
+    dedo = e.pointerId;
+    zonaEl.setPointerCapture(dedo);
+    cx = e.clientX;
+    cy = e.clientY;
+    colocar(cx, cy);
+    stickEl.classList.add("activo");
+    vibrar(8);
+  });
+  zonaEl.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== dedo) return;
+    const R = radio();
+    let dx = (e.clientX - cx) / R;
+    let dy = (e.clientY - cy) / R;
+    const l = Math.hypot(dx, dy);
+    // si el dedo se va muy lejos, el joystick lo sigue (no se "pierde")
+    if (l > 1.25) {
+      cx += (dx / l) * (l - 1.25) * R;
+      cy += (dy / l) * (l - 1.25) * R;
+      colocar(cx, cy);
+    }
+    if (l > 1) { dx /= l; dy /= l; }
+    nub.style.transform = `translate(${dx * 60}%, ${dy * 60}%)`;
+    alMover(+dx.toFixed(2), +(-dy).toFixed(2), l);
+  });
   const soltar = (e) => {
     if (e.pointerId !== dedo) return;
     dedo = null;
     nub.style.transform = "";
-    alMover(0, 0);
+    stickEl.classList.remove("activo");
+    stickEl.style.left = stickEl.style.top = "";
+    alMover(0, 0, 0);
+    alSoltar?.();
   };
-  el.addEventListener("pointerup", soltar);
-  el.addEventListener("pointercancel", soltar);
+  zonaEl.addEventListener("pointerup", soltar);
+  zonaEl.addEventListener("pointercancel", soltar);
 }
-joystick($("#stickL"), (x, y) => { estado.lx = x; estado.ly = y; });
-joystick($("#stickR"), (x, y) => { estado.rx = x; estado.ry = y; });
+joystickFlotante($("#zonaMover"), $("#stickL"), (x, y, l) => {
+  estado.lx = x;
+  estado.ly = y;
+  // empujar hacia arriba a fondo = correr (se queda corriendo mientras sigas hacia adelante)
+  if (y > 0.9 && l > 1.05 && Math.abs(x) < 0.45) { if (!corriendoBloqueado) vibrar(20); corriendoBloqueado = true; }
+  if (y < 0.45) corriendoBloqueado = false;
+  $("#stickL").classList.toggle("corriendo", corriendoBloqueado);
+  $("#avisoCorrer").classList.toggle("ver", corriendoBloqueado);
+}, () => {
+  corriendoBloqueado = false;
+  $("#stickL").classList.remove("corriendo");
+  $("#avisoCorrer").classList.remove("ver");
+});
+
+/* ---------------- mirar: ARRASTRAR (como un mouse) o joystick ---------------- */
+const zonaMirar = $("#zonaMirar");
+const arrastre = { dedo: null, x: 0, y: 0, mx: 0, my: 0 };
+zonaMirar.addEventListener("pointerdown", (e) => {
+  if (aj.mirar !== "arrastre" || arrastre.dedo !== null) return;
+  arrastre.dedo = e.pointerId;
+  zonaMirar.setPointerCapture(e.pointerId);
+  arrastre.x = e.clientX;
+  arrastre.y = e.clientY;
+  zonaMirar.classList.add("activa");
+});
+zonaMirar.addEventListener("pointermove", (e) => {
+  if (e.pointerId !== arrastre.dedo) return;
+  // se usan todos los eventos intermedios para que se sienta suave
+  const eventos = e.getCoalescedEvents?.() || [e];
+  for (const ev of eventos) {
+    arrastre.mx += (ev.clientX - arrastre.x) * aj.sens;
+    arrastre.my += (ev.clientY - arrastre.y) * aj.sens * (aj.invertir ? -1 : 1);
+    arrastre.x = ev.clientX;
+    arrastre.y = ev.clientY;
+  }
+});
+const soltarMirar = (e) => {
+  if (e.pointerId !== arrastre.dedo) return;
+  arrastre.dedo = null;
+  zonaMirar.classList.remove("activa");
+};
+zonaMirar.addEventListener("pointerup", soltarMirar);
+zonaMirar.addEventListener("pointercancel", soltarMirar);
+joystickFlotante(zonaMirar, $("#stickR"), (x, y) => {
+  if (aj.mirar !== "joystick") return;
+  estado.rx = Math.max(-1, Math.min(1, x * aj.sens));
+  estado.ry = Math.max(-1, Math.min(1, y * aj.sens * (aj.invertir ? -1 : 1)));
+});
 
 /* ---------------- botones ---------------- */
 document.querySelectorAll("[data-b]").forEach((b) => {
@@ -113,16 +211,21 @@ $("#btnEmpezar").addEventListener("click", () => { enviar({ tipo: "empezar" }); 
 setInterval(() => {
   let btn = 0;
   BOTONES.forEach((b, i) => { if (presionados.has(b)) btn |= 1 << i; });
-  const d = { tipo: "input", ...estado, btn };
-  const s = JSON.stringify(d);
-  if (s !== ultimo || estado.rx || estado.ry) {      // el joystick de mirar se manda siempre
+  if (corriendoBloqueado) btn |= 1 << BOTONES.indexOf("rt");
+  const mx = Math.round(arrastre.mx);
+  const my = Math.round(arrastre.my);
+  arrastre.mx -= mx;
+  arrastre.my -= my;
+  const d = { tipo: "input", ...estado, btn, mx, my };
+  const s = JSON.stringify({ ...d, mx: 0, my: 0 });
+  if (s !== ultimo || estado.rx || estado.ry || mx || my) {      // mirar se manda siempre
     ultimo = s;
     enviar(d);
   }
-}, 33);
+}, 25);
 
 /* ---------------- extras ---------------- */
-function vibrar(p) { try { navigator.vibrate?.(p); } catch { /* */ } }
+function vibrar(p) { if (!aj.vibrar) return; try { navigator.vibrate?.(p); } catch { /* */ } }
 async function pantallaCompleta() {
   try { await document.documentElement.requestFullscreen?.(); } catch { /* */ }
   try { await screen.orientation?.lock?.("landscape"); } catch { /* */ }

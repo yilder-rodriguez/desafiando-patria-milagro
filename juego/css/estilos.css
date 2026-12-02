@@ -214,3 +214,32 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); b
 .vista.media .vista__brujula, .vista.chica .vista__brujula { top: 88px; }
 .vista.media .vista__mapa { width: 110px; height: 110px; top: 56px; }
 .vista.sinMapa .vista__mapa, .vista.sinMapa .vista__linterna { display: none; }
+
+/* ---------- sala: barrios y ajustes ---------- */
+.sala__intro { font-size: .88rem; color: rgba(255,255,255,.8); line-height: 1.4; }
+.barrios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.barrio { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; border-radius: 14px; text-align: left; color: #fff; cursor: pointer;
+  background: var(--vidrio); border: 2px solid var(--borde); transition: transform .15s, border-color .15s; min-height: 92px; }
+.barrio:hover { transform: translateY(-2px); }
+.barrio.activo { border-color: var(--amarillo); box-shadow: 0 0 20px rgba(255,210,63,.25); }
+.barrio b { font-size: .82rem; line-height: 1.15; }
+.barrio small { font-size: .7rem; opacity: .75; }
+.barrio__num { font-family: var(--titulo); font-size: 1.3rem; color: var(--amarillo); }
+.barrio.hora-noche { background: linear-gradient(160deg, rgba(20,24,60,.85), rgba(10,10,20,.85)); }
+.barrio.hora-lluvia { background: linear-gradient(160deg, rgba(70,80,100,.6), rgba(20,24,34,.8)); }
+.barrio.hora-atardecer { background: linear-gradient(160deg, rgba(180,80,120,.45), rgba(40,20,50,.8)); }
+.barrio.hora-tarde { background: linear-gradient(160deg, rgba(60,110,180,.45), rgba(20,30,50,.8)); }
+@media (max-width: 900px) { .barrios { grid-template-columns: repeat(3, 1fr); } }
+
+.panelAjustes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-top: 10px; }
+.panelAjustes label, .panelAjustes .fila { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; }
+.panelAjustes .fila { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.panelAjustes output { color: var(--amarillo); font-weight: 800; margin-left: 6px; }
+.panelAjustes input[type=range] { width: 100%; accent-color: var(--amarillo); }
+.panelAjustes input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--amarillo); }
+.panelAjustes .opciones { display: flex; gap: 6px; }
+.panelAjustes .opciones button { padding: 6px 10px; border-radius: 8px; border: 0; background: rgba(255,255,255,.1); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.panelAjustes .opciones button.activo { background: var(--amarillo); color: #1a1a2e; }
+.pausa .panelAjustes { width: min(640px, 92vw); padding: 16px; border-radius: 16px; background: rgba(0,0,0,.45); text-align: left; }
+.pausa__botones { display: flex; gap: 12px; margin-top: 12px; }
+.pausa { cursor: default; justify-items: center; }

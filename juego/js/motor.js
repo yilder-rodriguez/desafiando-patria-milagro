@@ -4,6 +4,7 @@
    en primera persona (1, 2, 3 o 4 vistas).
    ===================================================================== */
 import * as THREE from "three";
+import { AJUSTES } from "./ajustes.js";
 
 export function crearMotor(canvas) {
   const movil = window.innerWidth < 768;
@@ -15,6 +16,20 @@ export function crearMotor(canvas) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  /** calidad gráfica: baja (rápido), media, alta (sombras suaves y más resolución) */
+  function calidad(c) {
+    const base = Math.min(window.devicePixelRatio, movil ? 1.2 : 1.5);
+    renderer.setPixelRatio(c === "baja" ? Math.min(base, 0.75) : c === "media" ? Math.min(base, 1) : base);
+    const sombras = c !== "baja";
+    const tipo = c === "alta" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    if (renderer.shadowMap.enabled !== sombras || renderer.shadowMap.type !== tipo) {
+      renderer.shadowMap.enabled = sombras;
+      renderer.shadowMap.type = tipo;
+      scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
+    }
+    if (typeof ajustar === "function") ajustar();
+  }
 
   const scene = new THREE.Scene();
   const camaraMenu = new THREE.PerspectiveCamera(60, 1, 0.1, 900);
@@ -35,6 +50,7 @@ export function crearMotor(canvas) {
     }
   }
   window.addEventListener("resize", ajustar);
+  calidad(AJUSTES.calidad);
   ajustar();
 
   let actualizador = null;
@@ -60,7 +76,7 @@ export function crearMotor(canvas) {
   });
 
   return {
-    renderer, scene, camaraMenu,
+    renderer, scene, camaraMenu, calidad,
     get camera() { return vistas[0].camara; },
     usar(f) { actualizador = f; },
     pausar(p) { pausa = p; },
