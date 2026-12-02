@@ -118,10 +118,6 @@ Desde el celular, antes de unirte, escoges **sombrero** (vueltiao, gorra, llaner
 ### 🕴️ El Doctor
 De vez en cuando aparece **El Doctor**, el jefe de la Patria Milagro (personaje inventado), con traje, corbata roja y gafas oscuras. Llega con reflector y música solemne, te dice cosas como **"¿Creíste que podías contra la Patria Milagro?"** (con voz, si tu navegador la tiene) y **suelta dos policías de refuerzo** detrás de ti (máximo 4 refuerzos a la vez, y se van después de un rato).
 
-<div align="center">
-<img src="docs/capturas/espuma.jpg" width="49%" alt="Espumazo a un policía" />
-<img src="docs/capturas/doctor.jpg" width="49%" alt="Llega El Doctor" />
-</div>
 
 ### 🎯 El objetivo
 Recojan entre todos las **arepas** (la flecha y el minimapa te guían) y cuando estén todas se abre la **estación de TransMilenio**: lleguen sin que los atrapen.
