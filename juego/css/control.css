@@ -82,6 +82,10 @@ form .boton { margin-top: 14px; }
 [data-b].presionado { transform: translateY(4px) scale(.95); box-shadow: 0 1px 0 #000; filter: brightness(1.4); }
 .cara.presionado { background: radial-gradient(circle, currentColor 0 30%, #2a2a31 70%); color: #fff; }
 
+.perfil { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; text-align: left; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { padding: 8px 10px; border-radius: 10px; background: #2c2c34; color: #fff; font-weight: 700; font-size: .8rem; }
+.chips button.activo { background: #ffd23f; color: #1a1a2e; }
 .panel { position: absolute; inset: 0; z-index: 5; overflow: auto; touch-action: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px; background: rgba(16,16,20,.97); }
 .panel h2 { font-family: var(--titulo); font-weight: 400; font-size: 1.1rem; color: #ffd23f; }
 .panel label, .panel .fila { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: #fff; }

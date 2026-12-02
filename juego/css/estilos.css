@@ -246,3 +246,27 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); b
 .vista__aji.vacia { color: #ff8a8a; animation: parpadeo .5s steps(2) infinite; }
 .version { position: fixed; left: 10px; bottom: 6px; font-size: .65rem; opacity: .45; z-index: 5; pointer-events: none; }
 .fps { position: fixed; right: 10px; top: 6px; z-index: 50; font: 700 .75rem/1 monospace; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,.6); color: #7dff6a; pointer-events: none; }
+
+/* ---------- logros ---------- */
+.logro { position: fixed; left: 50%; top: 14px; translate: -50% 0; z-index: 60; display: flex; gap: 12px; align-items: center; padding: 10px 18px; border-radius: 16px;
+  background: linear-gradient(135deg, rgba(40,30,0,.92), rgba(20,20,30,.92)); border: 2px solid var(--amarillo); box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 24px rgba(255,210,63,.35);
+  animation: logroEntra .5s cubic-bezier(.2,1.5,.4,1); pointer-events: none; }
+.logro.sale { transition: opacity .6s, transform .6s; opacity: 0; transform: translateY(-20px); }
+.logro__icono { font-size: 2rem; }
+.logro small { color: var(--amarillo); font-size: .65rem; font-weight: 800; letter-spacing: .1em; }
+.logro b { display: block; font-size: 1.05rem; }
+.logro p { font-size: .78rem; opacity: .8; }
+@keyframes logroEntra { from { transform: translateY(-40px) scale(.8); opacity: 0; } }
+.logros { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding: 0; }
+.logros li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.04); opacity: .55; }
+.logros li.ganado { opacity: 1; background: rgba(255,210,63,.12); border: 1px solid rgba(255,210,63,.4); }
+.logros li span { font-size: 1.4rem; }
+.ayuda .logros li b { display: block; width: auto; height: auto; border-radius: 0; place-items: initial; font-size: .82rem; color: #fff; }
+.logros li small { font-size: .7rem; opacity: .75; }
+/* escondido / rescate */
+.vista__rendija { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .3s;
+  background: linear-gradient(#000 0 34%, transparent 40% 60%, #000 66% 100%); }
+.vista.escondido .vista__rendija { opacity: .92; }
+.vista__rescate { position: absolute; left: 50%; top: 58%; translate: -50% 0; width: 180px; height: 10px; border-radius: 10px; background: rgba(0,0,0,.6); border: 2px solid #4cff7a; overflow: hidden; display: none; }
+.vista__rescate i { display: block; height: 100%; background: #4cff7a; transform-origin: left; }
+.vista.rescatando .vista__rescate { display: block; }

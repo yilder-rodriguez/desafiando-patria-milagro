@@ -22,7 +22,7 @@ const RADIO = 0.35;
 const SENS_X = 0.0026;
 const SENS_Y = 0.0022;
 
-export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
+export function crearJugadorFP({ scene, mundo, color, indice, audio, noche, perfil }) {
   const camara = new THREE.PerspectiveCamera(72, 1, 0.05, Math.max(120, mundo.lejos || 700));
   camara.rotation.order = "YXZ";
   // capas: 0 = mundo, 1+i = cuerpo del jugador i (los otros sí lo ven), 10+i = brazos (solo él)
@@ -32,7 +32,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
   scene.add(camara);
 
   /* ---------- cuerpo que ven los demás ---------- */
-  const modelo = crearJugador(color);
+  const modelo = crearJugador(color, perfil);
   compactar(modelo.grupo);
   modelo.grupo.traverse((o) => o.layers.set(1 + indice));
   scene.add(modelo.grupo);

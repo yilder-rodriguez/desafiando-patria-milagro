@@ -82,25 +82,50 @@ export function sombreroVueltiao(escala = 1) {
 /* =====================================================================
    JUGADOR
    ===================================================================== */
-export function crearJugador(color = "#ffd23f") {
-  const h = crearHumanoide({ tez: "#c98e67", camisa: color, pantalon: "#2b3f6b", zapatos: "#f4f4f4" });
+export function crearJugador(color = "#ffd23f", perfil = {}) {
+  const { sombrero = "vueltiao", camiseta = "seleccion" } = perfil || {};
+  const camisa = { seleccion: "#ffd23f", color, blanca: "#f2f2f2", negra: "#1c1c22" }[camiseta] || color;
+  const h = crearHumanoide({ tez: "#c98e67", camisa, pantalon: camiseta === "seleccion" ? "#1f4fa0" : "#2b3f6b", zapatos: "#f4f4f4" });
   const g = h.grupo;
-  // franja tricolor en la camiseta y mochila wayuu
-  const franja = new THREE.Group();
-  [["#ffd23f", 0.04], ["#2f80ed", 0], ["#e23b4e", -0.035]].forEach(([c, y]) => {
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.218, 0.2, 0.035, 16), piel(c));
-    f.scale.set(1, 1, 0.66);
-    f.position.y = y;
-    franja.add(f);
-  });
-  franja.position.y = 0.14;
-  h.torso.add(franja);
+  // camiseta de la Selección: cuello azul y rojo, y el número 10 atrás; las otras llevan franja tricolor
+  if (camiseta === "seleccion") {
+    const cuello = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 16), piel("#1f4fa0"));
+    cuello.rotation.x = Math.PI / 2;
+    cuello.position.y = 0.6;
+    const borde = new THREE.Mesh(new THREE.CylinderGeometry(0.218, 0.218, 0.03, 16), piel("#e23b4e"));
+    borde.scale.set(1, 1, 0.66);
+    borde.position.y = 0.02;
+    const numero = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.22), new THREE.MeshBasicMaterial({ map: texturaTexto("10", "#1f4fa0", "#ffd23f", 128, 128), transparent: true }));
+    numero.position.set(0, 0.34, -0.14);
+    numero.rotation.y = Math.PI;
+    h.torso.add(cuello, borde, numero);
+  } else {
+    const franja = new THREE.Group();
+    [["#ffd23f", 0.04], ["#2f80ed", 0], ["#e23b4e", -0.035]].forEach(([c, y]) => {
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.218, 0.2, 0.035, 16), piel(c));
+      f.scale.set(1, 1, 0.66);
+      f.position.y = y;
+      franja.add(f);
+    });
+    franja.position.y = 0.14;
+    h.torso.add(franja);
+  }
+  // mochila wayuu
   const mochila = caja(0.3, 0.36, 0.12, mat("#d9367a"), 0, 0.3, -0.19);
   mochila.add(caja(0.3, 0.07, 0.13, mat("#ffb020"), 0, -0.08, 0));
   h.torso.add(mochila);
-  const sombrero = sombreroVueltiao(0.85);
-  sombrero.position.y = 0.2;
-  h.cabeza.add(sombrero);
+  // sombrero elegido en el celular
+  if (sombrero === "vueltiao") {
+    const s = sombreroVueltiao(0.85);
+    s.position.y = 0.2;
+    h.cabeza.add(s);
+  } else if (sombrero === "gorra") {
+    h.cabeza.add(gorra(color, "#1a1a1a"));
+  } else if (sombrero === "llanero") {
+    const s = new THREE.Group();
+    s.add(cil(0.3, 0.32, 0.03, mat("#d8c088"), 0, 0.2, 0, 20), cil(0.12, 0.135, 0.13, mat("#d8c088"), 0, 0.27, 0, 14), cil(0.137, 0.137, 0.035, mat("#3a2414"), 0, 0.23, 0, 14));
+    h.cabeza.add(s);
+  }
   // anillo de color del jugador en el piso (para reconocerse)
   const anillo = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 24), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 }));
   anillo.rotation.x = -Math.PI / 2;

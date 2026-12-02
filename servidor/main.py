@@ -20,7 +20,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
-VERSION = "4.1 · tintos, voces y arreglos"
+VERSION = "4.2 · escondites, rescates, logros y TransMilenio"
 
 RAIZ = Path(__file__).resolve().parent.parent
 JUEGO = RAIZ / "juego"

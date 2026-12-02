@@ -11,6 +11,18 @@ $("#sala").value = (q.get("sala") || "").toUpperCase();
 try { $("#nombre").value = localStorage.getItem("nombreJugador") || ""; } catch { /* */ }
 
 let ws = null;
+/* perfil del personaje (se guarda en el celular) */
+const perfil = { sombrero: "vueltiao", camiseta: "seleccion" };
+try { Object.assign(perfil, JSON.parse(localStorage.getItem("perfilJugador") || "{}")); } catch { /* */ }
+function pintarPerfil() {
+  document.querySelectorAll("[data-perfil]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.classList.toggle("activo", perfil[g.dataset.perfil] === b.dataset.v)));
+}
+document.querySelectorAll("[data-perfil] button").forEach((b) => b.addEventListener("click", () => {
+  perfil[b.parentElement.dataset.perfil] = b.dataset.v;
+  try { localStorage.setItem("perfilJugador", JSON.stringify(perfil)); } catch { /* */ }
+  pintarPerfil();
+}));
+pintarPerfil();
 let datosConexion = null;
 let intentos = 0;
 const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -59,6 +71,7 @@ function conectar(sala, nombre) {
       $("#unirse").classList.add("oculto");
       $("#control").classList.remove("oculto");
       vibrar([60, 40, 60]);
+      enviar({ tipo: "perfil", sombrero: perfil.sombrero, camiseta: perfil.camiseta });
     }
     if (d.tipo === "estado") {
       $("#misVidas").textContent = d.fuera ? "" : "❤️".repeat(Math.max(0, d.vidas));

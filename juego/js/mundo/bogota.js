@@ -651,6 +651,28 @@ export function crearBogota(scene, cfg) {
       }
     }
   }
+  /* ---------- ESCONDITES: canecas grandes y cabinas de teléfono en los andenes ---------- */
+  const escondites = [];
+  for (let k = 0; k < 26; k++) {
+    const r = rutasAnden[(Math.random() * rutasAnden.length) | 0];
+    const lado = (Math.random() * 4) | 0;
+    const u = (Math.random() - 0.5) * (r.mitad * 1.4);
+    // pegado al borde del andén (del lado de la calle)
+    const borde = MANZANA / 2 - 0.8;
+    const x = r.cx + (lado === 0 || lado === 1 ? u : lado === 2 ? -borde : borde);
+    const z = r.cz + (lado === 2 || lado === 3 ? u : lado === 0 ? -borde : borde);
+    if (chocaCon(solidos, x, z, 1.1) || escondites.some((e) => Math.hypot(e.pos.x - x, e.pos.z - z) < 14)) continue;
+    const tipo = Math.random() < 0.55 ? "caneca" : "cabina";
+    const g = tipo === "caneca" ? crearCaneca() : crearCabina(noche);
+    g.position.set(x, 0.18, z);
+    g.rotation.y = lado === 0 ? Math.PI : lado === 1 ? 0 : lado === 2 ? -Math.PI / 2 : Math.PI / 2;
+    estaticos.add(g);
+    solido(x, z, 1.3, 1.3, 2.4);
+    // la "salida" queda hacia la calle
+    const fuera = new THREE.Vector3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)).multiplyScalar(1.3).add(new THREE.Vector3(x, 0, z));
+    escondites.push({ tipo, pos: new THREE.Vector3(x, 0, z), rumbo: g.rotation.y, salida: fuera, ocupado: null });
+  }
+
   // carretas de vendedores frente a algunas tiendas (ahí se para un vendedor)
   const vendedores = [];
   const mezcla = tiendas.sort(() => Math.random() - 0.5).slice(0, 16);
@@ -762,6 +784,7 @@ export function crearBogota(scene, cfg) {
     dinamicos: [],               // carros en movimiento (los llena el tráfico)
     rutasAnden,
     vendedores,
+    escondites,
     lugares: extras.map((e) => ({ tipo: e.tipo, x: e.x, z: e.z })),     // plaza, parques, iglesia, torre
     calles: { n: N, centro: centroCalle, ancho: CALLE },
     salida,
@@ -877,6 +900,107 @@ export function chocaCon(solidos, x, z, r) {
 /* =====================================================================
    PIEZAS
    ===================================================================== */
+// materiales compartidos (así todas las canecas/cabinas se dibujan juntas)
+const letrerosCache = new Map();
+function matLetrero(texto, color, fondo, w, h) {
+  const k = texto + color + fondo;
+  if (!letrerosCache.has(k)) letrerosCache.set(k, new THREE.MeshBasicMaterial({ map: texturaTexto(texto, color, fondo, w, h) }));
+  return letrerosCache.get(k);
+}
+const matVidrioCabina = new THREE.MeshStandardMaterial({ color: 0xa8d0ff, transparent: true, opacity: 0.28, roughness: 0.1 });
+
+/** Bus articulado de TransMilenio (llega a recogerlos al final del barrio) */
+export function crearBus() {
+  const g = new THREE.Group();
+  const rojo = mat("#c8102e", { metalness: 0.3, roughness: 0.4 });
+  const blanco = mat("#eeeeee");
+  const vidrio = mat("#14202c", { metalness: 0.8, roughness: 0.1 });
+  for (const [z, largo] of [[4.6, 8.6], [-4.8, 8.6]]) {
+    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.6, largo), rojo);
+    cuerpo.position.set(0, 1.65, z);
+    const ventanas = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.9, largo - 0.6), vidrio);
+    ventanas.position.set(0, 2.05, z);
+    const techo = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, largo - 0.4), blanco);
+    techo.position.set(0, 3.05, z);
+    g.add(cuerpo, ventanas, techo);
+    for (const dz of [-largo / 2 + 1.4, largo / 2 - 1.6]) {
+      for (const x of [-1.2, 1.2]) {
+        const rueda = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 14), mat("#111"));
+        rueda.rotation.z = Math.PI / 2;
+        rueda.position.set(x, 0.5, z + dz);
+        g.add(rueda);
+      }
+    }
+  }
+  const fuelle = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.8, 12, 1, true), mat("#222"));
+  fuelle.rotation.x = Math.PI / 2;
+  fuelle.position.set(0, 1.7, -0.1);
+  const frente = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 0.05), vidrio);
+  frente.position.set(0, 2.0, 8.92);
+  const ruta = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.32), new THREE.MeshBasicMaterial({ map: texturaTexto("B74 · PORTAL", "#ffb020", "#111", 256, 50) }));
+  ruta.position.set(0, 2.85, 8.95);
+  const farolas = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff6d0 }));
+  farolas.position.set(0, 0.8, 8.92);
+  g.add(fuelle, frente, ruta, farolas);
+  g.traverse((o) => (o.castShadow = true));
+  return g;
+}
+
+/** Caneca grande de basura (verde, con tapa) */
+function crearCaneca() {
+  const g = new THREE.Group();
+  const verde = mat("#2f6b3a", { metalness: 0.3, roughness: 0.6 });
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.1), verde);
+  cuerpo.position.y = 0.7;
+  const tapa = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.1, 1.18), mat("#24552d"));
+  tapa.position.y = 1.36;
+  tapa.rotation.x = -0.08;
+  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.3), matLetrero("♻ BOGOTÁ LIMPIA", "#f4f4f4", "#2f6b3a", 256, 80));
+  letrero.position.set(0, 0.85, 0.56);
+  g.add(cuerpo, tapa, letrero);
+  for (const x of [-0.45, 0.45]) {
+    const rueda = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 10), mat("#111"));
+    rueda.rotation.z = Math.PI / 2;
+    rueda.position.set(x, 0.09, 0.4);
+    g.add(rueda);
+  }
+  g.traverse((o) => (o.castShadow = true));
+  return g;
+}
+
+/** Cabina de teléfono público */
+function crearCabina(noche) {
+  const g = new THREE.Group();
+  const azul = mat("#1f4fa0", { metalness: 0.3 });
+  const techo = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.18, 1.2), azul);
+  techo.position.y = 2.35;
+  const vidrio = matVidrioCabina;
+  for (const [x, z, ry] of [[-0.58, 0, Math.PI / 2], [0.58, 0, Math.PI / 2], [0, -0.58, 0]]) {
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.1), vidrio);
+    v.position.set(x, 1.15, z);
+    v.rotation.y = ry;
+    g.add(v);
+  }
+  for (const [x, z] of [[-0.58, -0.58], [0.58, -0.58], [-0.58, 0.58], [0.58, 0.58]]) {
+    const poste = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.3, 0.06), azul);
+    poste.position.set(x, 1.15, z);
+    g.add(poste);
+  }
+  const letrero = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.22, 0.04), matLetrero("TELÉFONO", "#ffd23f", "#1f4fa0", 256, 60));
+  letrero.position.set(0, 2.15, 0.6);
+  const aparato = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 0.15), mat("#333"));
+  aparato.position.set(0, 1.4, -0.5);
+  g.add(techo, letrero, aparato);
+  if (noche) {
+    const luz = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
+    luz.rotation.x = Math.PI / 2;
+    luz.position.y = 2.25;
+    g.add(luz);
+  }
+  g.traverse((o) => (o.castShadow = !o.material?.transparent));
+  return g;
+}
+
 export function crearCarro(color, taxi) {
   const g = new THREE.Group();
   const c = mat(color, { metalness: 0.5, roughness: 0.35 });

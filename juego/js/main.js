@@ -11,6 +11,7 @@ import { conectarPantalla, direccionControl } from "./red.js";
 import { crearModoEscape } from "./modos/escape.js";
 import { NIVELES_ESCAPE } from "./mundo/niveles.js";
 import { montarPanelAjustes, alCambiarAjustes, AJUSTES } from "./ajustes.js";
+import { pintarLogros } from "./logros.js";
 import {
   crearJugador, crearAgenteTransito, crearPerro, crearToro,
   crearLlorona, crearPatasola, crearSombreron, crearPolicia, crearDoctor, mat,
@@ -155,6 +156,13 @@ async function iniciar() {
     alComando: (d) => {
       if (d.tipo === "empezar" && (pantalla === "sala" || pantalla === "resultados")) empezar();
       if (d.tipo === "pausa" && pantalla === "juego") alternarPausa();
+      if (d.tipo === "perfil" && jugadores.has(d.jugador)) {
+        const ok = (v, lista) => (lista.includes(v) ? v : lista[0]);
+        jugadores.get(d.jugador).perfil = {
+          sombrero: ok(d.sombrero, ["vueltiao", "gorra", "llanero", "ninguno"]),
+          camiseta: ok(d.camiseta, ["seleccion", "color", "blanca", "negra"]),
+        };
+      }
     },
     alError: (msg) => {
       $("#avisoRed").textContent = msg;
@@ -168,6 +176,7 @@ async function iniciar() {
    ===================================================================== */
 async function irASala() {
   if (pantalla !== "portada" && pantalla !== "resultados") return;
+  pintarLogros($("#logrosSala"));
   await audio.desbloquear();
   audio.efecto("clic", 0.7);
   audio.musica("cumbia");
@@ -338,10 +347,15 @@ $("#btnTeclado").addEventListener("click", agregarTeclado);
 function bloquearMouse() {
   const c = $("#lienzo");
   // movimiento "crudo" del mouse (sin aceleración de Windows) cuando el navegador lo permite
-  try {
-    const p = c.requestPointerLock?.({ unadjustedMovement: true });
-    p?.catch?.(() => { try { c.requestPointerLock?.(); } catch { /* */ } });
-  } catch { try { c.requestPointerLock?.(); } catch { /* */ } }
+  // (si el navegador no deja, por ejemplo porque arrancó desde el celular sin clic,
+  //  no pasa nada: el aviso "haz clic para mirar con el mouse" queda en pantalla)
+  const intentar = (opc) => {
+    try {
+      const p = opc ? c.requestPointerLock?.(opc) : c.requestPointerLock?.();
+      return p?.catch ? p : Promise.resolve();
+    } catch (e) { return Promise.reject(e); }
+  };
+  intentar({ unadjustedMovement: true }).catch(() => intentar().catch(() => {}));
 }
 const hayTeclado = () => [...jugadores.values()].some((j) => j.fuente === "teclado");
 $("#btnSeguir").addEventListener("click", () => {

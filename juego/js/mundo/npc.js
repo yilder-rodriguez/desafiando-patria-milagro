@@ -277,8 +277,9 @@ export function crearTrafico({ scene, mundo, cantidad = 14, noche = false, audio
     let grupo;
     let largo = 4.2;
     let ancho = 1.8;
-    if (r < 0.12) { const o = crearObstaculo("buseta"); grupo = o.grupo; largo = 5.3; ancho = 2; }
-    else if (r < 0.18) { const o = crearObstaculo("chiva"); grupo = o.grupo; largo = 6.8; ancho = 2.1; }
+    let rumbera = false;
+    if (k < 2) { const o = crearObstaculo("chiva"); grupo = o.grupo; largo = 6.8; ancho = 2.1; rumbera = true; }   // ¡chivas rumberas con música!
+    else if (r < 0.14) { const o = crearObstaculo("buseta"); grupo = o.grupo; largo = 5.3; ancho = 2; }
     else {
       const taxi = r < 0.55;
       grupo = crearCarro(taxi ? "#ffd23f" : colores[(Math.random() * colores.length) | 0], taxi);
@@ -306,7 +307,9 @@ export function crearTrafico({ scene, mundo, cantidad = 14, noche = false, audio
       motor: Math.random() * 3,
       quieto: 0,
       caja: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, alto: 2.2 },
+      musica: rumbera ? audio?.bucle(k === 0 ? "cumbia" : "champeta") : null,
     };
+    if (rumbera) v.crucero = 4.5;          // la chiva va despacio, de rumba
     elegirDireccion(v, null);
     planear(v);
     vehiculos.push(v);
@@ -458,6 +461,12 @@ export function crearTrafico({ scene, mundo, cantidad = 14, noche = false, audio
             audio?.efecto("frenazo", 0.7);
           }
         }
+        // la chiva rumbera suena más duro cuando pasa cerca
+        if (v.musica && jugadores.length) {
+          let d = 1e9;
+          for (const j of jugadores) d = Math.min(d, j.pos.distanceTo(v.grupo.position));
+          v.musica.volumen(Math.pow(Math.max(0, 1 - d / 35), 1.5) * 0.8);
+        }
         // ruido del motor cuando pasa cerca
         v.motor -= dt;
         if (v.motor <= 0 && v.vel > 3 && jugadores.length) {
@@ -475,7 +484,7 @@ export function crearTrafico({ scene, mundo, cantidad = 14, noche = false, audio
       return golpes;
     },
     destruir() {
-      for (const v of vehiculos) scene.remove(v.grupo);
+      for (const v of vehiculos) { scene.remove(v.grupo); v.musica?.parar(); }
       mundo.dinamicos.length = 0;
     },
   };

@@ -27,6 +27,22 @@
       <input id="nombre" maxlength="14" placeholder="Ej: Yilder" required />
       <label for="sala">Código de la sala</label>
       <input id="sala" maxlength="4" placeholder="ABCD" required />
+      <div class="perfil">
+        <span>Tu sombrero</span>
+        <div class="chips" data-perfil="sombrero">
+          <button type="button" data-v="vueltiao">🎩 Vueltiao</button>
+          <button type="button" data-v="gorra">🧢 Gorra</button>
+          <button type="button" data-v="llanero">🤠 Llanero</button>
+          <button type="button" data-v="ninguno">🙂 Nada</button>
+        </div>
+        <span>Tu camiseta</span>
+        <div class="chips" data-perfil="camiseta">
+          <button type="button" data-v="seleccion">🇨🇴 Selección</button>
+          <button type="button" data-v="color">🎨 Mi color</button>
+          <button type="button" data-v="blanca">⚪ Blanca</button>
+          <button type="button" data-v="negra">⚫ Negra</button>
+        </div>
+      </div>
       <button class="boton" type="submit">🎮 CONVERTIR EN CONTROL</button>
     </form>
     <p id="error" class="error"></p>

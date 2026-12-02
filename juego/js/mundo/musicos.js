@@ -13,6 +13,7 @@
 import * as THREE from "three";
 import { mat, caja, cil, bola, sombreroVueltiao } from "./personajes.js";
 import { crearHumanoide, gorra, compactar } from "./humanoide.js";
+import { ganarLogro } from "../logros.js";
 
 /* ---------- cuerpo base de un músico (humano "real") ---------- */
 function cuerpo({ piel: tez = "#b07a50", camisa = "#f4f4f4", pantalon = "#2a2a30", zapatos = "#3a2414", pelo = "corto", colorPelo = "#1a1410" }) {
@@ -313,6 +314,7 @@ export function crearMusicos({ scene, mundo, audio, hud }) {
                 }
               }
               j.puntos += 50 + n * 50;
+              if (n >= 2) ganarLogro("quesuene", j.d.nombre);
               audio.efecto("nivel", 0.6);
               hud.aviso(j.i, "🎶 ¡QUE SUENE!", n ? `${n} ${n === 1 ? "perseguidor se puso" : "perseguidores se pusieron"} a bailar` : `${mu.nombre} toca una para ti`, 2600);
             }

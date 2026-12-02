@@ -19,7 +19,9 @@ export function crearHud() {
       <div class="vista__vineta"></div>
       <div class="vista__sangre"></div>
       <div class="vista__flash"></div>
+      <div class="vista__rendija"></div>
       <div class="vista__mira"></div>
+      <div class="vista__rescate"><i></i></div>
       <div class="vista__arriba">
         <span class="vista__punto"></span><b class="vista__nombre"></b>
         <span class="vista__vidas"></span>
@@ -46,6 +48,7 @@ export function crearHud() {
         nombre: q(".vista__nombre"), vidas: q(".vista__vidas"), puntos: q(".vista__puntos"),
         objetivo: q(".vista__objetivo"), brujula: q(".vista__brujula"), flecha: q(".vista__brujula i"), dist: q(".vista__brujula span"),
         energia: q(".vista__energia i"), aji: q(".vista__aji"), linterna: q(".vista__linterna"), atras: q(".vista__atras"),
+        rescate: q(".vista__rescate i"),
         aviso: q(".vista__aviso"), avisoT: q(".vista__aviso h3"), avisoP: q(".vista__aviso p"), flotante: q(".vista__flotante"),
       },
       cache: {},
@@ -99,6 +102,11 @@ export function crearHud() {
       poner(v, "linterna", Boolean(d.linterna), (x) => p.linterna.classList.toggle("on", x));
       poner(v, "atras", Boolean(d.atras), (x) => p.atras.classList.toggle("ver", x));
       poner(v, "fuera", Boolean(d.fuera), (x) => v.el.classList.toggle("fuera", x));
+      poner(v, "escondido", Boolean(d.escondido), (x) => v.el.classList.toggle("escondido", x));
+      poner(v, "rescate", d.rescate ? Math.round(d.rescate * 20) / 20 : 0, (x) => {
+        v.el.classList.toggle("rescatando", x > 0);
+        p.rescate.style.transform = `scaleX(${x})`;
+      });
       poner(v, "salvo", Boolean(d.salvo), (x) => v.el.classList.toggle("salvo", x));
       // peligro: viñeta roja que late
       const pel = Math.round((d.peligro || 0) * 50) / 50;

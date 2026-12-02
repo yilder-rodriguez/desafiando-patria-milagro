@@ -55,9 +55,33 @@ Párate en su **aro morado** y oprime **X**: "toca una" y **todos los perseguido
 ### 🫧 Espuma de carnaval contra los tombos
 Llevas una **lata de espuma de carnaval** (como en el Carnaval de Barranquilla). Con **X** les disparas a los perseguidores: cada espumazo los frena, y **tres seguidos los dejan ciegos** un buen rato. La lata tiene 12 chorros y se recarga sola. No le hace daño a nadie: solo quedan espumados. 🫧
 
+### 🗑️ Escondites
+En los andenes hay **canecas de basura y cabinas de teléfono**. Párate al lado y oprime **X** para meterte: miras por una rendija mientras los perseguidores pasan de largo. Pero ojo: **si uno te vio entrar, va directo a sacarte**. Sales con X, A, B o moviendo el joystick.
+
+### 🚩 Rescata a tus parceros
+Cuando atrapan a un amigo y se queda sin vidas, deja una **bandera de su color** con un haz verde (sale en el minimapa). Si te quedas **3 segundos a su lado**, lo revives con 1 vida.
+
+### 🚌 El TransMilenio llega por ustedes
+Cuando todos se suben a la estación, **llega el bus rojo articulado** a recogerlos antes de pasar al siguiente barrio.
+
+### 🏅 Logros
+10 logros guardados en tu navegador ("Carnavalero", "¡No veo nada!", "Invisible", "Parcero de verdad", "¡Qué berraquera!"…). Al ganar uno sale un aviso arriba, y en la sala ves cuáles te faltan.
+
+### 🎩 Arma tu personaje
+Desde el celular, antes de unirte, escoges **sombrero** (vueltiao, gorra, llanero o nada) y **camiseta** (la de la **Selección** con el 10, tu color, blanca o negra). Así te ven tus amigos en el juego.
+
+<div align="center">
+<img src="docs/capturas/escondite.jpg" width="49%" alt="Escondido en una caneca" />
+<img src="docs/capturas/transmilenio.jpg" width="49%" alt="Llega el TransMilenio" />
+<img src="docs/capturas/rescate.jpg" width="49%" alt="Rescatando a un compañero" />
+<img src="docs/capturas/logros.jpg" width="49%" alt="Logros en la sala" />
+</div>
+
 ### ☕ Tintos y voces
 - Por el barrio hay **tintos**: te llenan la energía y te dan **turbo 7 segundos** (corres más y no te cansas). Reaparecen en otro lado.
 - Los **policías gritan** "¡Alto ahí!" cuando te ven, y **oyes los pasos** de los perseguidores acercarse (a la izquierda o a la derecha según dónde estén).
+- Los **vendedores pregonan** cuando pasas cerca ("¡Lleve el aguacate, a mil!", "¡Minutos a doscientos!", "¡Obleas con arequipe!"…).
+- Por las calles andan **chivas rumberas** sonando cumbia y champeta.
 - En el primer barrio salen **consejos** para aprender a jugar.
 - Al final se guarda tu **récord** en el navegador.
 
@@ -112,7 +136,7 @@ Hasta **4 jugadores con pantalla dividida**. Cada uno usa lo que tenga:
 | Mirar | Celular: arrastrar el dedo · Mando: joystick derecho | Mouse |
 | Saltar | **A** / ✕ | `Espacio` |
 | Agacharse / deslizar | **B** / ○ | `C` |
-| Disparar espuma · pedir canción a un músico | **X** / □ | `E` o clic |
+| Disparar espuma · esconderse · pedir canción a un músico | **X** / □ | `E` o clic |
 | Mirar atrás | **Y** / △ | `Q` o clic derecho |
 | Correr | **RT** / R2 · celular: joystick a fondo arriba | `Shift` |
 | Linterna | **LT** / L2 | `F` |

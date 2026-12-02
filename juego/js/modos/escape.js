@@ -5,7 +5,8 @@
    TransMilenio mientras los persiguen. 5 barrios, de día y de noche.
    ===================================================================== */
 import * as THREE from "three";
-import { crearBogota, LIMITE } from "../mundo/bogota.js";
+import { crearBogota, crearBus, LIMITE } from "../mundo/bogota.js";
+import { ganarLogro } from "../logros.js";
 import { crearColeccionable, crearTinto } from "../mundo/objetos.js";
 import { NIVELES_ESCAPE } from "../mundo/niveles.js";
 import { crearJugadorFP } from "../fp/jugadorFP.js";
@@ -37,6 +38,11 @@ function decir(texto, { pitch = 0.6, rate = 0.92 } = {}) {
     s.speak(u);
   } catch { /* sin voz: solo el letrero */ }
 }
+const PREGONES = [
+  "¡Lleve el aguacate, a mil!", "¡Arepas, arepas calienticas!", "¡Minutos, minutos a doscientos!",
+  "¡Mango biche con sal y limón!", "¡A la orden, veci! ¿Qué va a llevar?", "¡Lleve las empanadas, a dos mil!",
+  "¡Obleas, obleas con arequipe!", "¡Tinto, aromática, tinto!",
+];
 const GRITOS_POLICIA = ["¡Alto ahí!", "¡Quieto, policía!", "¡Deténgase!", "¡Por allá va!", "¡Pare, pare!"];
 const MAX_REFUERZOS = 4;
 const FRASES_DOCTOR = [
@@ -69,6 +75,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   let tintos = [];
   let vozLibre = 0;                 // para que los policías no hablen todos a la vez
   let consejos = [];                // consejos del primer barrio
+  let bus = null;                   // el TransMilenio que llega al final
 
   // ambiente sonoro
   const corazon = audio.bucle("latido");
@@ -81,6 +88,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     d, i, fp: null, vidas: 3, puntos: 0, arepas: 0, sustos: 0,
     fuera: false, salvo: false, invencible: 0, susto: 0, cazador: null, flash: 0, sangre: 0,
     espuma: ESPUMA_MAX, recarga: 0, cadencia: 0, espumazos: 0,
+    escondite: null, bandera: null, rescatando: 0, tintos: 0, sustosNivel: 0,
   }));
 
   /* =====================================================================
@@ -105,9 +113,11 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     }
     for (const j of js) {
       j.fp?.destruir();
-      j.fp = crearJugadorFP({ scene, mundo, color: j.d.color, indice: j.i, audio, noche: mundo.noche });
+      j.fp = crearJugadorFP({ scene, mundo, color: j.d.color, indice: j.i, audio, noche: mundo.noche, perfil: j.d.perfil });
       j.salvo = false;
       j.susto = 0;
+      j.escondite = null;
+      j.sustosNivel = 0;
       j.invencible = 4;
       // lado a lado (no uno delante del otro)
       const lado = (j.i - (js.length - 1) / 2) * 1.8;
@@ -208,6 +218,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     arepas = [];
     for (const tz of tintos) scene.remove(tz.g);
     tintos = [];
+    for (const j of js) { if (j.bandera) scene.remove(j.bandera.g); j.bandera = null; }
+    if (bus) { scene.remove(bus.g); bus = null; }
     gente?.destruir();
     trafico?.destruir();
     musicos?.destruir();
@@ -277,6 +289,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       pinta(p.pos.x, p.pos.z, 4.5, p.estado === "persigue" ? "#ff2a2a" : "rgba(255,80,80,.5)");
     }
     for (const o of js) if (!o.fuera && o !== j) pinta(o.fp.pos.x, o.fp.pos.z, 4, o.d.color);
+    for (const o of js) if (o.bandera) { pinta(o.bandera.pos.x, o.bandera.pos.z, 6, "#4cff7a"); pinta(o.bandera.pos.x, o.bandera.pos.z, 3.5, o.d.color); }
     // yo: flecha hacia donde miro
     g.save();
     g.translate(X(j.fp.pos.x), Z(j.fp.pos.z));
@@ -296,10 +309,13 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
      SUSTO (te atrapan)
      ===================================================================== */
   function atrapar(j, p) {
-    if (j.invencible > 0 || j.susto > 0 || j.fuera || j.salvo) return;
+    if (j.susto > 0 || j.fuera || j.salvo) return;
+    if (j.invencible > 0 && !j.sacado) return;
+    j.sacado = false;
     j.susto = 1.8;
     j.cazador = p;
     j.sustos++;
+    j.sustosNivel++;
     j.flash = 1;
     j.fp.congelado = true;
     j.fp.linternaOn = true;
@@ -323,7 +339,23 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     if (j.vidas <= 0) {
       j.fuera = true;
       j.fp.modelo.grupo.visible = false;
-      hud.aviso(j.i, "ELIMINADO", "Ahora miras desde el cielo", 3500);
+      // deja una BANDERA: si un compañero se queda a su lado 3 s, lo revive
+      const g = new THREE.Group();
+      const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd }));
+      palo.position.y = 1.3;
+      const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshBasicMaterial({ color: j.d.color, side: THREE.DoubleSide }));
+      tela.position.set(0.47, 2.25, 0);
+      const aro = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.2, 32), new THREE.MeshBasicMaterial({ color: 0x4cff7a, transparent: true, opacity: 0.5 }));
+      aro.rotation.x = -Math.PI / 2;
+      aro.position.y = 0.25;
+      const haz = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 20, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x4cff7a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      haz.position.y = 10;
+      g.add(palo, tela, aro, haz);
+      g.position.set(j.fp.pos.x, 0, j.fp.pos.z);
+      scene.add(g);
+      j.bandera = { g, tela, pos: j.fp.pos.clone().setY(0), progreso: 0 };
+      hud.aviso(j.i, "ELIMINADO", "Un compañero te puede rescatar en tu bandera 🚩", 3500);
+      for (const o of js) if (o !== j && !o.fuera && !o.salvo) hud.flotante(o.i, `🚩 ¡Atraparon a ${j.d.nombre}! Ve a su bandera para rescatarlo`);
       return;
     }
     // reaparece lejos de todos los perseguidores
@@ -381,17 +413,46 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         const centro = vivos.length ? vivos[0].fp.pos : new THREE.Vector3();
         j.fp.camara.position.set(centro.x + Math.sin(t * 0.2) * 25, 45, centro.z + Math.cos(t * 0.2) * 25);
         j.fp.camara.lookAt(centro);
+        j.fp.brazos.visible = false;          // el dron no tiene manos
         continue;
       }
       if (j.salvo) {
         j.fp.camara.position.set(mundo.salida.x - 1.2, 1.7, mundo.salida.z);
         j.fp.camara.rotation.set(-0.1, Math.PI / 2 + Math.sin(t * 0.4) * 0.6, 0);
+        j.fp.brazos.visible = false;
         continue;
       }
       if (estado === "cuenta") {
         j.fp.quieto = true;
         j.fp.actualizar(dt, c, t);
         j.fp.quieto = false;
+        continue;
+      }
+      if (j.escondite) {
+        // ESCONDIDO: puedes mirar por la rendija, pero no moverte
+        const e = j.escondite;
+        j.fp.quieto = true;
+        j.fp.actualizar(dt, c, t);
+        j.fp.quieto = false;
+        j.fp.pos.set(e.pos.x, 0, e.pos.z);
+        j.fp.brazos.visible = false;
+        j.fp.camara.position.set(e.pos.x + Math.sin(e.rumbo) * 0.35, e.tipo === "caneca" ? 1.25 : 1.6, e.pos.z + Math.cos(e.rumbo) * 0.35);
+        j.fp.energia = Math.min(1, j.fp.energia + dt * 0.15);
+        if (j.espuma < ESPUMA_MAX) { j.recarga += dt; if (j.recarga >= ESPUMA_RECARGA) { j.recarga = 0; j.espuma++; } }
+        // ¿te vieron entrar? ese perseguidor viene a sacarte…
+        const p = e.descubierto;
+        if (p && lista().includes(p) && p.aturdido <= 0) {
+          p.estado = "busca";
+          p.ultimoVisto = e.pos.clone();
+          if (Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 2.2) {
+            salirEscondite(j);
+            hud.aviso(j.i, "¡TE VIERON ENTRAR!", "", 1200);
+            j.sacado = true;
+            atrapar(j, p);
+            continue;
+          }
+        }
+        if (c.oprimio("x") || c.oprimio("a") || c.oprimio("b") || Math.hypot(c.movimiento.x, c.movimiento.y) > 0.9) salirEscondite(j);
         continue;
       }
       j.fp.actualizar(dt, c, t);
@@ -416,8 +477,21 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         continue;
       }
 
+      // ¿hay un escondite al lado?
+      let cercano = null;
+      for (const e of mundo.escondites) {
+        if (e.ocupado) continue;
+        if (Math.hypot(e.pos.x - j.fp.pos.x, e.pos.z - j.fp.pos.z) < 1.9) { cercano = e; break; }
+      }
+      if (cercano && j.avisoEsc !== cercano) {
+        j.avisoEsc = cercano;
+        hud.flotante(j.i, cercano.tipo === "caneca" ? "🗑️ X: ¡métete a la caneca!" : "📞 X: ¡escóndete en la cabina!");
+      }
+      if (!cercano) j.avisoEsc = null;
+
       // X: disparar ESPUMA DE CARNAVAL (si lo dejas oprimido sale chorro seguido)
       if (j.pidioCancion) { if (!c.sostiene("x")) j.pidioCancion = false; }   // ese X fue para el músico
+      else if (cercano && c.oprimio("x")) { entrarEscondite(j, cercano); j.pidioCancion = true; continue; }
       else if (c.sostiene("x") && j.cadencia <= 0) {
         if (j.espuma > 0) {
           j.espuma--;
@@ -460,6 +534,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
           j.fp.agotado = false;
           j.fp.turbo = 7;
           j.puntos += 30;
+          if (++j.tintos >= 5) ganarLogro("tintiadicto", j.d.nombre);
           audio.efecto("arepa", 0.7, 0.8);
           red?.vibrar(j.d.id, 60);
           hud.flotante(j.i, "☕ ¡Tintico! Energía al máximo y turbo 7 s");
@@ -473,6 +548,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         j.fp.modelo.grupo.visible = false;
         audio.efecto("estacion", 0.9);
         hud.aviso(j.i, "¡A SALVO!", "Te subiste al TransMilenio 🚌", 3500);
+        ganarLogro("primeraruta", j.d.nombre);
         red?.vibrar(j.d.id, 200);
         continue;
       }
@@ -524,6 +600,9 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       if (fuerte) p.golpes = 0;
       audio.efecto("plop", 0.7, 0.9 + Math.random() * 0.2);
       if (j) {
+        ganarLogro("carnavalero", j.d.nombre);
+        if (fuerte) ganarLogro("ciego", j.d.nombre);
+        if (p.refuerzo) ganarLogro("doctor", j.d.nombre);
         j.puntos += fuerte ? 75 : 25;
         j.espumazos++;
         hud.flotante(j.i, fuerte ? `🫧 ¡ESPUMADO! ${p.cfg.nombre} no ve nada` : "🫧 ¡Espumazo! +25");
@@ -556,6 +635,60 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       if (!p.refuerzo) continue;
       p.refuerzo -= dt;
       if (p.refuerzo <= 0 && p.estado !== "persigue") perseguidores.quitar(p);
+    }
+
+    /* --- rescates: quedarse 3 s junto a la bandera de un compañero --- */
+    for (const o of js) o.rescatando = 0;
+    for (const j of js) {
+      const b = j.bandera;
+      if (!b) continue;
+      b.tela.rotation.y = Math.sin(t * 3) * 0.3;
+      let rescatador = null;
+      for (const o of js) {
+        if (o === j || o.fuera || o.salvo || o.escondite || o.susto > 0) continue;
+        if (Math.hypot(o.fp.pos.x - b.pos.x, o.fp.pos.z - b.pos.z) < 2.2) { rescatador = o; break; }
+      }
+      b.progreso = rescatador ? b.progreso + dt / 3 : Math.max(0, b.progreso - dt * 0.5);
+      if (rescatador) rescatador.rescatando = Math.min(1, b.progreso);
+      if (b.progreso >= 1) {
+        scene.remove(b.g);
+        j.bandera = null;
+        j.fuera = false;
+        j.vidas = 1;
+        j.invencible = 3;
+        j.fp.colocar(b.pos.clone().add(new THREE.Vector3(0.8, 0, 0.8)), j.fp.yaw);
+        j.fp.modelo.grupo.visible = true;
+        rescatador.puntos += 200;
+        audio.efecto("nivel", 0.8);
+        hud.aviso(j.i, "¡TE RESCATARON!", `${rescatador.d.nombre} es un parcero 🤝`, 2500);
+        hud.aviso(rescatador.i, "¡RESCATE!", `${j.d.nombre} vuelve con 1 vida`, 2500);
+        red?.vibrar(j.d.id, [80, 50, 80]);
+        ganarLogro("parcero", rescatador.d.nombre);
+      }
+    }
+
+    /* --- vendedores que pregonan cuando pasas cerca --- */
+    for (const v of mundo.vendedores) {
+      v.pregon = (v.pregon || Math.random() * 10) - dt;
+      if (v.pregon > 0 || vozLibre > 0 || doctor) continue;
+      if (js.some((j) => !j.fuera && !j.salvo && Math.hypot(j.fp.pos.x - v.x, j.fp.pos.z - v.z) < 7)) {
+        decir(PREGONES[(Math.random() * PREGONES.length) | 0], { pitch: 1.1 + Math.random() * 0.3, rate: 1.1 });
+        v.pregon = 30;
+        vozLibre = 6;
+      }
+    }
+
+    /* --- el TransMilenio llega a recogerlos --- */
+    if (bus) {
+      bus.t += dt;
+      const k = Math.min(1, bus.t / 4);
+      const suave = 1 - Math.pow(1 - k, 3);          // frena suavecito al llegar
+      bus.g.position.set(mundo.salida.x - 6.2, 0, mundo.salida.z + 75 * (1 - suave));
+      for (const j of js) {
+        if (!j.salvo) continue;
+        j.fp.camara.position.set(mundo.salida.x - 1.8, 1.7, mundo.salida.z - 3);
+        j.fp.camara.lookAt(bus.g.position.x, 2, bus.g.position.z + 4);
+      }
     }
 
     /* --- El Doctor aparece de vez en cuando --- */
@@ -607,7 +740,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       let objetivo = "";
       let brujula = null;
       let distancia = 0;
-      if (!j.fuera && !j.salvo) {
+      if (j.escondite) objetivo = "🤫 Escondido · X o muévete para salir";
+      else if (!j.fuera && !j.salvo) {
         let destino = null;
         if (mundo.estacion.abierta) {
           destino = new THREE.Vector3(mundo.salida.x - 3, 0, mundo.salida.z);
@@ -637,13 +771,54 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         espuma: j.fuera || j.salvo ? null : j.espuma, espumaMax: ESPUMA_MAX,
         linterna: j.fp.linternaOn, atras: j.fp.mirandoAtras,
         peligro: j.fuera || j.salvo ? 0 : j.peligro, flash: j.flash, sangre: j.sangre,
-        fuera: j.fuera, salvo: j.salvo,
+        fuera: j.fuera, salvo: j.salvo, escondido: Boolean(j.escondite), rescate: j.rescatando,
       });
       if ((cuadro + j.i) % 3 === 0 && !j.fuera) dibujarMapa(j.i, j);
     }
     if (cuadro % 30 === 0) {
       for (const j of js) red?.estado(j.d.id, { vidas: j.vidas, puntos: j.puntos, fuera: j.fuera, nivel: nivel.barrio, espuma: j.espuma, turbo: j.fp.turbo > 0 });
     }
+  }
+
+  /* =====================================================================
+     ESCONDITES
+     ===================================================================== */
+  const lista = () => perseguidores.lista;
+  function entrarEscondite(j, e) {
+    e.ocupado = j;
+    e.descubierto = null;
+    j.escondite = e;
+    j.fp.modelo.grupo.visible = false;
+    j.fp.vel.set(0, 0, 0);
+    audio.efecto("aterrizaje", 0.5, 1.3);
+    // si un perseguidor te estaba viendo de cerca, sabe dónde te metiste
+    let cerca = Infinity;
+    for (const p of lista()) {
+      const d = Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z);
+      cerca = Math.min(cerca, d);
+      if (p.estado === "persigue" && p.objetivo === j.fp && d < 9 && p.aturdido <= 0) e.descubierto = p;
+    }
+    if (!e.descubierto && cerca < 10) ganarLogro("invisible", j.d.nombre);
+    hud.aviso(j.i, e.tipo === "caneca" ? "🗑️ ESCONDIDO" : "📞 ESCONDIDO", e.descubierto ? "…pero creo que te vieron 😬" : "No hagas ruido…", 1800);
+  }
+  function salirEscondite(j) {
+    const e = j.escondite;
+    if (!e) return;
+    e.ocupado = null;
+    e.descubierto = null;
+    j.escondite = null;
+    // sale por donde haya espacio (puede haber un carro parqueado al frente)
+    let fuera = e.salida.clone();
+    const libre = (q) => !mundo.solidos.some((b) => q.x > b.minX - 0.4 && q.x < b.maxX + 0.4 && q.z > b.minZ - 0.4 && q.z < b.maxZ + 0.4);
+    if (!libre(fuera)) {
+      for (let a = 0; a < 8; a++) {
+        const q = e.pos.clone().add(new THREE.Vector3(Math.sin(a * Math.PI / 4) * 1.5, 0, Math.cos(a * Math.PI / 4) * 1.5));
+        if (libre(q)) { fuera = q; break; }
+      }
+    }
+    j.fp.colocar(fuera, e.rumbo + Math.PI);
+    j.fp.modelo.grupo.visible = true;
+    j.pidioCancion = true;            // que el mismo X no dispare
   }
 
   /* =====================================================================
@@ -711,6 +886,14 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   function superarNivel() {
     estado = "superado";
     reloj = 0;
+    for (const j of js) if (j.salvo && j.sustosNivel === 0) ganarLogro("nimevieron", j.d.nombre);
+    // ¡llega el bus rojo!
+    const g = crearBus();
+    g.position.set(mundo.salida.x - 6.2, 0, mundo.salida.z + 75);
+    g.rotation.y = Math.PI;
+    scene.add(g);
+    bus = { g, t: 0 };
+    audio.efecto3d("bocina", 0.7, 0, 0.8);
     audio.efecto("victoria", 0.8);
     for (const j of js) if (j.salvo && j.vidas < 5) j.vidas++;
     // los eliminados vuelven con 1 vida en el siguiente barrio (para que nadie se aburra)
@@ -722,6 +905,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   function terminar(resultado) {
     if (estado === "fin") return;
     estado = "fin";
+    if (resultado === "victoria") ganarLogro("berraco");
     corazon.volumen(0);
     jadeo.volumen(0);
     murmullo.volumen(0);
