@@ -55,8 +55,14 @@ Párate en su **aro morado** y oprime **X**: "toca una" y **todos los perseguido
 ### 🫧 Espuma de carnaval contra los tombos
 Llevas una **lata de espuma de carnaval** (como en el Carnaval de Barranquilla). Con **X** les disparas a los perseguidores: cada espumazo los frena, y **tres seguidos los dejan ciegos** un buen rato. La lata tiene 12 chorros y se recarga sola. No le hace daño a nadie: solo quedan espumados. 🫧
 
+### ☕ Tintos y voces
+- Por el barrio hay **tintos**: te llenan la energía y te dan **turbo 7 segundos** (corres más y no te cansas). Reaparecen en otro lado.
+- Los **policías gritan** "¡Alto ahí!" cuando te ven, y **oyes los pasos** de los perseguidores acercarse (a la izquierda o a la derecha según dónde estén).
+- En el primer barrio salen **consejos** para aprender a jugar.
+- Al final se guarda tu **récord** en el navegador.
+
 ### 🕴️ El Doctor
-De vez en cuando aparece **El Doctor**, el jefe de la Patria Milagro (personaje inventado), con traje, corbata roja y gafas oscuras. Llega con reflector y música solemne, te dice cosas como **"¿Creíste que podías contra la Patria Milagro?"** (con voz, si tu navegador la tiene) y **suelta dos policías de refuerzo** detrás de ti.
+De vez en cuando aparece **El Doctor**, el jefe de la Patria Milagro (personaje inventado), con traje, corbata roja y gafas oscuras. Llega con reflector y música solemne, te dice cosas como **"¿Creíste que podías contra la Patria Milagro?"** (con voz, si tu navegador la tiene) y **suelta dos policías de refuerzo** detrás de ti (máximo 4 refuerzos a la vez, y se van después de un rato).
 
 <div align="center">
 <img src="docs/capturas/espuma.jpg" width="49%" alt="Espumazo a un policía" />
@@ -122,6 +128,7 @@ Hasta **4 jugadores con pantalla dividida**. Cada uno usa lo que tenga:
 - La ciudad se dibuja **por trozos**: lo que queda detrás de ti o en la niebla no se dibuja.
 - **Resolución dinámica**: si tu PC no da, baja un poquito la resolución sola en vez de trabarse, y la vuelve a subir cuando puede.
 - Los personajes se "compactan" (cada uno se dibuja en pocos pasos) y la gente de la calle es una sola malla para todos.
+- Si cambias de pestaña o minimizas, el juego **se pausa solo**. En Ajustes puedes prender un **contador de FPS**.
 - El servidor le dice al navegador que **siempre** revise si hay versión nueva: abajo a la izquierda ves la versión (ej. `v4.0`), así sabes si Render ya tiene lo último.
 
 ### ⚙️ Ajustes (en la sala y en la pausa)

@@ -6,7 +6,7 @@
    ===================================================================== */
 import * as THREE from "three";
 import { crearBogota, LIMITE } from "../mundo/bogota.js";
-import { crearColeccionable } from "../mundo/objetos.js";
+import { crearColeccionable, crearTinto } from "../mundo/objetos.js";
 import { NIVELES_ESCAPE } from "../mundo/niveles.js";
 import { crearJugadorFP } from "../fp/jugadorFP.js";
 import { crearPerseguidores } from "../fp/ia.js";
@@ -22,7 +22,7 @@ const ESPUMA_RECARGA = 1.2;   // segundos por chorro que se recarga solo
 const ESPUMA_CADENCIA = 0.16; // segundos entre chorro y chorro si dejas oprimido
 
 /** voz de El Doctor (la voz del navegador, en español) */
-function decir(texto) {
+function decir(texto, { pitch = 0.6, rate = 0.92 } = {}) {
   try {
     const s = window.speechSynthesis;
     if (!s) return;
@@ -31,12 +31,14 @@ function decir(texto) {
     const voces = s.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("es"));
     u.voice = voces.find((v) => /co|mx|us|419/i.test(v.lang)) || voces[0] || null;
     u.lang = u.voice?.lang || "es-CO";
-    u.pitch = 0.6;
-    u.rate = 0.92;
+    u.pitch = pitch;
+    u.rate = rate;
     u.volume = 1;
     s.speak(u);
   } catch { /* sin voz: solo el letrero */ }
 }
+const GRITOS_POLICIA = ["¡Alto ahí!", "¡Quieto, policía!", "¡Deténgase!", "¡Por allá va!", "¡Pare, pare!"];
+const MAX_REFUERZOS = 4;
 const FRASES_DOCTOR = [
   "¿Creíste que podías contra la Patria Milagro?",
   "¡Aquí mando yo! ¡Atrápenlos!",
@@ -64,6 +66,9 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   let doctor = null;            // { modelo, vida, habla }
   let proximoDoctor = 55;
   let luzDoctor = null;
+  let tintos = [];
+  let vozLibre = 0;                 // para que los policías no hablen todos a la vez
+  let consejos = [];                // consejos del primer barrio
 
   // ambiente sonoro
   const corazon = audio.bucle("latido");
@@ -140,8 +145,35 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       arepas.push({ g, pos: p, tomada: false });
     }
 
+    // tintos (café): energía al máximo y turbo
+    tintos = [];
+    for (let k = 0; k < 6; k++) {
+      const g = crearTinto();
+      const p = mundo.puntoLibre(inicio, 15);
+      g.position.set(p.x, 1.0, p.z);
+      scene.add(g);
+      tintos.push({ g, pos: p, espera: 0 });
+    }
+
+    // consejos en el primer barrio
+    consejos = idx === 0 ? [
+      [1.5, "🫓 Sigue la flecha amarilla: lleva a la arepa más cercana"],
+      [8, js.some((j) => j.d.fuente === "teclado") ? "🏃 Corre con Shift · 🫧 dispara espuma con E o clic" : "🏃 Corre con RT (o empuja el joystick a fondo) · 🫧 X dispara espuma"],
+      [16, "☕ Los tintos te llenan la energía y te dan turbo"],
+      [24, "🎶 Busca los aros morados: los músicos hacen bailar a los tombos"],
+    ] : [];
+
     // perseguidores, lejos de los jugadores
-    perseguidores = crearPerseguidores({ scene, mundo, tipos: nivel.tipos, dificultad: nivel.dificultad, audio, noche: mundo.noche });
+    perseguidores = crearPerseguidores({
+      scene, mundo, tipos: nivel.tipos, dificultad: nivel.dificultad, audio, noche: mundo.noche,
+      alDetectar: (p) => {
+        // los policías y el agente gritan cuando te ven
+        if ((p.tipo === "policia" || p.tipo === "agente") && vozLibre <= 0 && !doctor) {
+          vozLibre = 9 + Math.random() * 6;
+          decir(GRITOS_POLICIA[(Math.random() * GRITOS_POLICIA.length) | 0], { pitch: 1.0, rate: 1.15 });
+        }
+      },
+    });
     for (const p of perseguidores.lista) {
       // ni encima ni tan lejos que nunca lleguen
       let q = mundo.puntoLibre(inicio, 45);
@@ -174,6 +206,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   function limpiarNivel() {
     for (const a of arepas) scene.remove(a.g);
     arepas = [];
+    for (const tz of tintos) scene.remove(tz.g);
+    tintos = [];
     gente?.destruir();
     trafico?.destruir();
     musicos?.destruir();
@@ -416,6 +450,22 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         }
       }
 
+      // tomarse un tinto
+      for (const tz of tintos) {
+        if (tz.espera > 0) continue;
+        if (Math.hypot(tz.pos.x - j.fp.pos.x, tz.pos.z - j.fp.pos.z) < 1.4) {
+          tz.espera = 40;                          // vuelve a aparecer en otro lado
+          tz.g.visible = false;
+          j.fp.energia = 1;
+          j.fp.agotado = false;
+          j.fp.turbo = 7;
+          j.puntos += 30;
+          audio.efecto("arepa", 0.7, 0.8);
+          red?.vibrar(j.d.id, 60);
+          hud.flotante(j.i, "☕ ¡Tintico! Energía al máximo y turbo 7 s");
+        }
+      }
+
       // ¿llegó a la estación?
       if (mundo.estacion.abierta && Math.abs(j.fp.pos.x - (mundo.salida.x - 3)) < 3.2 && Math.abs(j.fp.pos.z - mundo.salida.z) < 7.5) {
         j.salvo = true;
@@ -481,6 +531,33 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     });
     for (const p of perseguidores.lista) if (p.golpes && t - (p.ultimoGolpe || 0) > 4) p.golpes = 0;
 
+    /* --- tintos --- */
+    vozLibre -= dt;
+    for (const tz of tintos) {
+      if (tz.espera > 0) {
+        tz.espera -= dt;
+        if (tz.espera <= 0) {
+          tz.pos.copy(mundo.puntoLibre(js[0].fp.pos, 20));
+          tz.g.position.set(tz.pos.x, 1.0, tz.pos.z);
+          tz.g.visible = true;
+        }
+        continue;
+      }
+      tz.g.rotation.y += dt * 1.5;
+      tz.g.position.y = 1.0 + Math.sin(t * 2.5 + tz.pos.x) * 0.12;
+    }
+    // consejos del primer barrio
+    while (consejos.length && estado !== "cuenta" && reloj - 3.6 > consejos[0][0]) {
+      const [, texto] = consejos.shift();
+      for (const j of js) if (!j.fuera) hud.flotante(j.i, texto);
+    }
+    // los refuerzos de El Doctor se van después de un rato
+    for (const p of [...perseguidores.lista]) {
+      if (!p.refuerzo) continue;
+      p.refuerzo -= dt;
+      if (p.refuerzo <= 0 && p.estado !== "persigue") perseguidores.quitar(p);
+    }
+
     /* --- El Doctor aparece de vez en cuando --- */
     if (estado === "jugando" || estado === "estacion") {
       proximoDoctor -= dt;
@@ -501,7 +578,9 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     const pers = perseguidores.lista;
     const fpsActivos = js.filter((j) => !j.fuera && !j.salvo).map((j) => j.fp);
     gente?.actualizar(dt, t, fpsActivos, pers);
-    const golpes = trafico?.actualizar(dt, t, fpsActivos, pers.map((p) => p.pos)) || [];
+    const otros = pers.map((p) => p.pos);
+    if (doctor) otros.push(doctor.modelo.grupo.position);
+    const golpes = trafico?.actualizar(dt, t, fpsActivos, otros) || [];
     for (const { jugador, dir, fuerza } of golpes) {
       const j = js.find((o) => o.fp === jugador);
       if (!j || j.susto > 0) continue;
@@ -563,7 +642,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       if ((cuadro + j.i) % 3 === 0 && !j.fuera) dibujarMapa(j.i, j);
     }
     if (cuadro % 30 === 0) {
-      for (const j of js) red?.estado(j.d.id, { vidas: j.vidas, puntos: j.puntos, fuera: j.fuera, nivel: nivel.barrio });
+      for (const j of js) red?.estado(j.d.id, { vidas: j.vidas, puntos: j.puntos, fuera: j.fuera, nivel: nivel.barrio, espuma: j.espuma, turbo: j.fp.turbo > 0 });
     }
   }
 
@@ -602,7 +681,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     // refuerzos
     for (const lado of [-1.6, 1.6]) {
       const q = pos.clone().add(new THREE.Vector3(-frente.z * lado, 0, frente.x * lado));
-      perseguidores.agregar("policia", q, j.fp).aturdido = 1.2;     // arrancan después de que él hable
+      if (perseguidores.lista.filter((p) => p.refuerzo).length >= MAX_REFUERZOS) break;   // ya hay muchos
+      const nuevo = perseguidores.agregar("policia", q, j.fp);
+      nuevo.aturdido = 1.2;          // arrancan después de que él hable
+      nuevo.refuerzo = 70;           // segundos antes de irse
     }
     proximoDoctor = 75 + Math.random() * 45;
   }

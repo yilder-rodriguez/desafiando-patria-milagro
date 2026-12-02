@@ -12,8 +12,8 @@ import { crearModoEscape } from "./modos/escape.js";
 import { NIVELES_ESCAPE } from "./mundo/niveles.js";
 import { montarPanelAjustes, alCambiarAjustes, AJUSTES } from "./ajustes.js";
 import {
-  crearJugador, crearAgenteTransito, crearPerro, crearCobradorMoto, crearToro,
-  crearLlorona, crearPatasola, crearMohan, crearSombreron, mat,
+  crearJugador, crearAgenteTransito, crearPerro, crearToro,
+  crearLlorona, crearPatasola, crearSombreron, crearPolicia, crearDoctor, mat,
 } from "./mundo/personajes.js";
 
 const $ = (s) => document.querySelector(s);
@@ -47,7 +47,12 @@ function crearVitrina() {
   const sol = new THREE.DirectionalLight(0xfff0d8, 2.2);
   sol.position.set(5, 10, 7);
   sol.castShadow = true;
-  g.add(sol, new THREE.HemisphereLight(0xbfd4ff, 0x3a2a1a, 0.8));
+  g.add(sol, new THREE.HemisphereLight(0xbfd4ff, 0x3a2a1a, 1.4));
+  // reflector sobre el jugador del centro
+  const foco = new THREE.SpotLight(0xffe2a0, 40, 20, 0.35, 0.6, 1);
+  foco.position.set(0, 9, 5);
+  foco.target.position.set(0, 0, 1.5);
+  g.add(foco, foco.target);
   const piso = new THREE.Mesh(new THREE.CircleGeometry(30, 48), mat("#2a3a2a"));
   piso.rotation.x = -Math.PI / 2;
   piso.receiveShadow = true;
@@ -59,9 +64,9 @@ function crearVitrina() {
     f.position.set(0, 0.01 + i * 0.001, 4.5 + (i === 0 ? 0 : i === 1 ? 1.5 : 2.5));
     g.add(f);
   });
-  const fila = [crearJugador("#ffd23f"), crearToro(), crearLlorona(), crearAgenteTransito(), crearPatasola(), crearCobradorMoto(), crearMohan(), crearPerro(), crearSombreron()];
+  const fila = [crearPolicia(), crearToro(), crearLlorona(), crearAgenteTransito(), crearJugador("#ffd23f"), crearDoctor(), crearPatasola(), crearPerro(), crearSombreron()];
   fila.forEach((p, i) => {
-    p.grupo.position.set((i - 4) * 2.3, 0, i === 0 ? 1.5 : -1);
+    p.grupo.position.set((i - 4) * 2.3, 0, i === 4 ? 1.5 : -1);
     p.grupo.traverse((o) => (o.castShadow = true));
     g.add(p.grupo);
   });
@@ -72,8 +77,8 @@ function crearVitrina() {
         p.grupo.rotation.y = Math.sin(t * 0.6 + i) * 0.5;
         if (p.salta) p.grupo.userData.yBase = 0;
       });
-      camera.position.set(Math.sin(t * 0.15) * 4, 4.2, 13);
-      camera.lookAt(0, 1.6, 0);
+      camera.position.set(Math.sin(t * 0.15) * 3, 1.6, 9.5);
+      camera.lookAt(0, 3.1, 0);         // mira arriba: los personajes quedan debajo del título
     },
     destruir() { scene.remove(g); },
   };
@@ -139,6 +144,8 @@ async function iniciar() {
       pintarPuestos();
     },
     alSalir: (jugador) => {
+      // si se cae en pleno juego, se suelta todo (si no, se quedaría corriendo solo)
+      if (pantalla === "juego") jugadores.get(jugador)?.control.recibir({ lx: 0, ly: 0, rx: 0, ry: 0, btn: 0 });
       if (jugadores.get(jugador)?.fuente === "celular" && pantalla !== "juego") {
         jugadores.delete(jugador);
         pintarPuestos();
@@ -301,6 +308,14 @@ function mostrarResultados(r) {
     : `Llegaron hasta el nivel ${r.nivel} · ${r.ciudad}`;
   if (r.resultado === "victoria") $("#resultadoSub").textContent = "Escaparon de toda Bogotá. ¡Qué berraquera!";
   $("#resultadoTitulo").textContent = r.resultado === "victoria" ? "¡LO LOGRARON! 🇨🇴" : "¡LOS ATRAPARON! 😱";
+  // récord guardado en este navegador
+  const mejor = Math.max(...r.jugadores.map((j) => j.puntos));
+  let record = 0;
+  try { record = Number(localStorage.getItem("patriaMilagro.record")) || 0; } catch { /* */ }
+  if (mejor > record) {
+    try { localStorage.setItem("patriaMilagro.record", String(mejor)); } catch { /* */ }
+    $("#resultadoSub").textContent += ` · 🏆 ¡NUEVO RÉCORD! ${mejor.toLocaleString("es-CO")} pts`;
+  } else if (record) $("#resultadoSub").textContent += ` · Récord: ${record.toLocaleString("es-CO")} pts`;
   const podio = $("#podio");
   podio.replaceChildren();
   r.jugadores.sort((a, b) => b.puntos - a.puntos).forEach((j, i) => {
@@ -359,6 +374,10 @@ $("#lienzo").addEventListener("click", () => {
   if (pantalla === "juego" && !motor.pausado && hayTeclado()) bloquearMouse();
 });
 let pausaPorMouse = false;
+// si cambias de pestaña o minimizas, el juego se pausa solo (no te atrapan mientras no miras)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && pantalla === "juego" && !motor.pausado) alternarPausa();
+});
 document.addEventListener("pointerlockchange", () => {
   const bloqueado = Boolean(document.pointerLockElement);
   $("#tipMouse").classList.toggle("bloqueado", bloqueado);
@@ -374,5 +393,12 @@ window.addEventListener("keydown", (e) => {
   if (pantalla === "sala" && e.code === "KeyK") agregarTeclado();
   if (pantalla === "sala" && e.code === "Enter" && jugadores.size) empezar();
 });
+
+// contador de FPS (si está prendido en Ajustes)
+setInterval(() => {
+  const el = $("#fps");
+  el.hidden = !AJUSTES.mostrarFps;
+  if (AJUSTES.mostrarFps) el.textContent = `${motor.fps} FPS · ${Math.round(motor.resolucion * 100)}%`;
+}, 500);
 
 iniciar();

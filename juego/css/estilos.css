@@ -245,3 +245,4 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); b
 .pausa { cursor: default; justify-items: center; }
 .vista__aji.vacia { color: #ff8a8a; animation: parpadeo .5s steps(2) infinite; }
 .version { position: fixed; left: 10px; bottom: 6px; font-size: .65rem; opacity: .45; z-index: 5; pointer-events: none; }
+.fps { position: fixed; right: 10px; top: 6px; z-index: 50; font: 700 .75rem/1 monospace; padding: 4px 6px; border-radius: 6px; background: rgba(0,0,0,.6); color: #7dff6a; pointer-events: none; }

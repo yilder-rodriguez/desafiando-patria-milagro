@@ -12,6 +12,7 @@ export const AJUSTES = {
   fov: 75,             // 60 .. 100
   calidad: "alta",     // baja | media | alta
   musica: 0.7,         // 0 .. 1
+  mostrarFps: false,
 };
 
 try {
@@ -39,6 +40,7 @@ export function montarPanelAjustes(caja) {
     <label>🎵 Volumen de la música <output data-o="musica"></output>
       <input type="range" min="0" max="1" step="0.05" data-k="musica" /></label>
     <label class="fila">↕️ Invertir eje vertical <input type="checkbox" data-k="invertirY" /></label>
+    <label class="fila">📈 Mostrar FPS <input type="checkbox" data-k="mostrarFps" /></label>
     <div class="fila">✨ Gráficos
       <span class="opciones">${["baja", "media", "alta"].map((c) => `<button type="button" data-calidad="${c}">${c[0].toUpperCase() + c.slice(1)}</button>`).join("")}</span>
     </div>`;

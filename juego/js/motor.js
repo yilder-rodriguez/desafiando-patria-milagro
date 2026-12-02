@@ -65,11 +65,13 @@ export function crearMotor(canvas) {
   let cuadros = 0;
   let acumulado = 0;
   let holgura = 0;
+  let fpsMedido = 60;
   function medir(dt) {
     cuadros++;
     acumulado += dt;
     if (acumulado < 1) return;
     const fps = cuadros / acumulado;
+    fpsMedido = Math.round(fps);
     cuadros = 0;
     acumulado = 0;
     if (fps < 42 && prActual > prTope * 0.55) {
@@ -111,6 +113,7 @@ export function crearMotor(canvas) {
   return {
     renderer, scene, camaraMenu, calidad,
     get resolucion() { return prActual; },
+    get fps() { return fpsMedido; },
     get camera() { return vistas[0].camara; },
     usar(f) { actualizador = f; },
     pausar(p) { pausa = p; },

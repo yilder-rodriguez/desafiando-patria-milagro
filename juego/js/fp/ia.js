@@ -156,7 +156,7 @@ function crearBuscador(grilla) {
 /* ---------------------------------------------------------------------
    Los perseguidores
    --------------------------------------------------------------------- */
-export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noche }) {
+export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noche, alDetectar }) {
   const buscador = crearBuscador(mundo.grilla);
   const lista = [];
 
@@ -258,6 +258,12 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
 
   return {
     lista,
+    /** sacar a uno del juego (los refuerzos se van después de un rato) */
+    quitar(p) {
+      scene.remove(p.modelo.grupo);
+      const k = lista.indexOf(p);
+      if (k >= 0) lista.splice(k, 1);
+    },
     /** refuerzos (los manda El Doctor) */
     agregar(tipo, pos, objetivo) {
       const p = crearUno(tipo, pos);
@@ -296,6 +302,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
         if (mejor) {
           if (p.estado !== "persigue") {
             p.recalcular = 0;
+            alDetectar?.(p, mejor);
             if (p.sonido < 0) { emitir(p, jugadores, 1); p.sonido = 4; }
           }
           p.estado = "persigue";
@@ -367,6 +374,22 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
                 p.ultimoVisto = j.pos.clone();
                 emitir(p, jugadores, 1);
               }
+            }
+          }
+        }
+
+        /* --- pasos del perseguidor: los oyes acercarse (más fuerte y más rápido si corre) --- */
+        if (!p.modelo.flota && p.vel > 0.5 && jugadores.length) {
+          p.pasoT = (p.pasoT || 0) - dt * p.vel * (p.tipo === "toro" ? 0.9 : 1.6);
+          if (p.pasoT <= 0) {
+            p.pasoT = 1;
+            let cerca = jugadores[0];
+            for (const j of jugadores) if (j.pos.distanceTo(p.pos) < cerca.pos.distanceTo(p.pos)) cerca = j;
+            const d = cerca.pos.distanceTo(p.pos);
+            if (d < 22) {
+              const ang = Math.atan2(p.pos.x - cerca.pos.x, p.pos.z - cerca.pos.z) - (cerca.yaw + Math.PI);
+              const pesado = p.tipo === "toro" ? 0.55 : p.tipo === "perro" ? 1.4 : 0.8;
+              audio.efecto3d(`paso${1 + ((Math.random() * 3) | 0)}`, (1 - d / 22) * (p.estado === "persigue" ? 0.75 : 0.35), -Math.sin(ang), pesado);
             }
           }
         }

@@ -139,3 +139,27 @@ export function crearColeccionable(tipo = "arepa") {
   g.userData.tipo = tipo;
   return g;
 }
+
+/** Tinto (café colombiano): energía al máximo y turbo */
+export function crearTinto() {
+  const g = new THREE.Group();
+  const taza = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.32, 14), mat("#f4f4f4"));
+  const cafe = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 14), mat("#3b1d0e"));
+  cafe.position.y = 0.15;
+  const oreja = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.03, 6, 12), mat("#f4f4f4"));
+  oreja.position.x = 0.25;
+  const plato = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.03, 16), mat("#f4f4f4"));
+  plato.position.y = -0.17;
+  g.add(taza, cafe, oreja, plato);
+  for (let k = 0; k < 3; k++) {
+    const vapor = new THREE.Mesh(new THREE.SphereGeometry(0.07 + k * 0.02, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 - k * 0.1 }));
+    vapor.position.set(Math.sin(k) * 0.05, 0.3 + k * 0.15, 0);
+    g.add(vapor);
+  }
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.55, 20), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = -0.2;
+  g.add(halo);
+  g.scale.setScalar(1.3);
+  return g;
+}

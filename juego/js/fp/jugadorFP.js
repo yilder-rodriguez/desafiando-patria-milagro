@@ -113,6 +113,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
     quieto: false,         // puede mirar pero no moverse (cuenta regresiva)
     mirarHacia: null,      // Vector3: la cámara se voltea a ver algo (susto)
     retroceso: 0,          // empujoncito del brazo al disparar espuma
+    turbo: 0,              // segundos de "tinto": corres más y no te cansas
 
     colocar(p, yaw = 0) {
       this.pos.copy(p);
@@ -147,12 +148,13 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
       const quiereCorrer = (c.sostiene("rt") || c.sostiene("rb")) && m.y > 0.2 && !this.agachado;
       if (quiereCorrer && this.agachado) this.agachado = false;
       this.corriendo = quiereCorrer && !this.agotado && this.energia > 0;
-      if (this.corriendo) this.energia = Math.max(0, this.energia - dt / 6.5);        // 6,5 s de pique
+      this.turbo = Math.max(0, this.turbo - dt);
+      if (this.corriendo && this.turbo <= 0) this.energia = Math.max(0, this.energia - dt / 6.5);        // 6,5 s de pique
       else this.energia = Math.min(1, this.energia + dt / (largo > 0.1 ? 9 : 5));
       if (this.energia <= 0) this.agotado = true;
       if (this.agotado && this.energia > 0.35) this.agotado = false;
 
-      const tope = this.agachado ? AGACHADO : this.corriendo ? CORRER : CAMINAR * (this.agotado ? 0.75 : 1);
+      const tope = (this.agachado ? AGACHADO : this.corriendo ? CORRER : CAMINAR * (this.agotado ? 0.75 : 1)) * (this.turbo > 0 ? 1.22 : 1);
 
       /* --- dirección según hacia dónde miras --- */
       const sen = Math.sin(this.yaw);

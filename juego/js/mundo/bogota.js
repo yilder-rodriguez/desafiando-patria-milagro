@@ -801,7 +801,17 @@ export function crearBogota(scene, cfg) {
       scene.onBeforeRender = () => {};
       if (entorno) { scene.environment = null; entorno.dispose(); }
       if (lluvia) scene.remove(lluvia);
-      raiz.traverse((o) => o.geometry?.dispose());
+      // liberar memoria de la tarjeta de video (geometrías, materiales y texturas)
+      const mats = new Set();
+      raiz.traverse((o) => {
+        o.geometry?.dispose();
+        if (o.material) [].concat(o.material).forEach((m) => mats.add(m));
+      });
+      for (const m of mats) {
+        for (const k of ["map", "emissiveMap", "bumpMap"]) m[k]?.dispose?.();
+        m.dispose();
+      }
+      if (lluvia) { lluvia.geometry.dispose(); lluvia.material.dispose(); }
     },
   };
 }

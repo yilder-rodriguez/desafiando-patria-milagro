@@ -109,3 +109,4 @@ form .boton { margin-top: 14px; }
 .reconectando { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 7; padding: 14px 22px; border-radius: 14px; background: rgba(0,0,0,.85); font-weight: 800; }
 .tip-ios { max-width: 340px; }
 @supports (-webkit-touch-callout: none) { .control { padding-bottom: max(14px, env(safe-area-inset-bottom)); } }
+.info__espuma { font-weight: 800; font-size: .8rem; }
