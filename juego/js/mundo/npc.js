@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import { crearCarro, hornear } from "./bogota.js";
 import { crearObstaculo } from "./objetos.js";
+import { liberar } from "./liberar.js";
 
 const CAMISAS = ["#e23b4e", "#2f80ed", "#ffd23f", "#2fbf6b", "#f2f2f2", "#3a3a40", "#ff7a1a", "#8a5a9a", "#7a1a1a", "#1d6a6a", "#c8a27a", "#4a4a8a"];
 const PANTALONES = ["#2a3a5a", "#1a1a20", "#4a4038", "#3a4a6a", "#6a5a40", "#22304a"];
@@ -501,7 +502,7 @@ export function crearTrafico({ scene, mundo, cantidad = 14, noche = false, audio
       return golpes;
     },
     destruir() {
-      for (const v of vehiculos) { scene.remove(v.grupo); v.musica?.parar(); }
+      for (const v of vehiculos) { liberar(v.grupo); v.musica?.parar(); }
       mundo.dinamicos.length = 0;
     },
   };

@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { mat, caja, cil, bola, sombreroVueltiao } from "./personajes.js";
 import { crearHumanoide, gorra, compactar } from "./humanoide.js";
 import { ganarLogro } from "../logros.js";
+import { liberar } from "./liberar.js";
 
 /* ---------- cuerpo base de un músico (humano "real") ---------- */
 function cuerpo({ piel: tez = "#b07a50", camisa = "#f4f4f4", pantalon = "#2a2a30", zapatos = "#3a2414", pelo = "corto", colorPelo = "#1a1410" }) {
@@ -329,7 +330,7 @@ export function crearMusicos({ scene, mundo, audio, hud }) {
     },
     destruir() {
       for (const mu of lista) {
-        scene.remove(mu.base, mu.aro);
+        liberar(mu.base, mu.aro);
         mu.sonido.parar();
       }
       audio.atenuarMusica(1);

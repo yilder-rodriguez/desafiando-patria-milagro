@@ -26,8 +26,6 @@ export const LOGROS = {
 let ganados = {};
 try { ganados = JSON.parse(localStorage.getItem(CLAVE) || "{}"); } catch { /* */ }
 
-export const logrosGanados = () => ({ ...ganados });
-
 /** desbloquea un logro (si es nuevo, muestra el aviso y devuelve true) */
 export function ganarLogro(id, quien = "") {
   if (!LOGROS[id] || ganados[id]) return false;

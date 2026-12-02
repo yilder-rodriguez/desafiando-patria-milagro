@@ -19,6 +19,7 @@ import { crearDoctor } from "../mundo/personajes.js";
 import { AJUSTES, dificultadActual } from "../ajustes.js";
 import { monasDelNivel, pegarMona, crearMona3D, totalPegadas, MONAS } from "../album.js";
 import { compactar } from "../mundo/humanoide.js";
+import { liberar } from "../mundo/liberar.js";
 
 
 /** voz de El Doctor (la voz del navegador, en español) */
@@ -255,14 +256,13 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   }
 
   function limpiarNivel() {
-    for (const a of arepas) scene.remove(a.g);
+    liberar(...arepas.map((a) => a.g), ...tintos.map((tz) => tz.g), ...monas.map((m) => m.g));
     arepas = [];
-    for (const tz of tintos) scene.remove(tz.g);
     tintos = [];
-    for (const m of monas) scene.remove(m.g);
     monas = [];
-    for (const j of js) { if (j.bandera) scene.remove(j.bandera.g); j.bandera = null; }
-    if (bus) { scene.remove(bus.g); bus = null; }
+    for (const j of js) { liberar(j.bandera?.g); j.bandera = null; }
+    liberar(bus?.g);
+    bus = null;
     gente?.destruir();
     trafico?.destruir();
     musicos?.destruir();
@@ -785,7 +785,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       b.progreso = rescatador ? b.progreso + dt / 3 : Math.max(0, b.progreso - dt * 0.5);
       if (rescatador) rescatador.rescatando = Math.min(1, b.progreso);
       if (b.progreso >= 1) {
-        scene.remove(b.g);
+        liberar(b.g);
         j.bandera = null;
         j.fuera = false;
         j.vidas = 1;
@@ -1035,7 +1035,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
 
   function quitarDoctor() {
     if (!doctor) return;
-    scene.remove(doctor.modelo.grupo);
+    liberar(doctor.modelo.grupo);
     doctor.luz.intensity = 0;
     doctor = null;
   }
@@ -1084,6 +1084,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     hud.mensaje("¡ESCAPARON!", `${lineaTiempo ? lineaTiempo + " · " : ""}${sig ? `+1 vida · Siguiente: ${sig.barrio}` : "¡Sobrevivieron a toda Bogotá!"}`, 4500);
   }
 
+  const cuantos = (n, palabra) => `${n} ${palabra}${n === 1 ? "" : "s"}`;
   const reloj2 = (seg) => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, "0")}`;
 
   /** pantalla de "cargando el siguiente barrio" mientras se arma la ciudad */
@@ -1116,7 +1117,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       resultado,
       nivel: nivelIdx + 1,
       ciudad: nivel.barrio,
-      jugadores: js.map((j) => ({ nombre: j.d.nombre, color: j.d.color, puntos: j.puntos, detalle: `🫓 ${j.arepas} arepas · 💫 ${j.noqueados} noqueados · 📒 ${j.monas} monas · 😱 ${j.sustos} sustos` })),
+      jugadores: js.map((j) => ({ nombre: j.d.nombre, color: j.d.color, puntos: j.puntos, detalle: [
+        `🫓 ${cuantos(j.arepas, "arepa")}`, `💫 ${cuantos(j.noqueados, "noqueado")}`,
+        `📒 ${cuantos(j.monas, "mona")}`, `😱 ${cuantos(j.sustos, "susto")}`,
+      ].join(" · ") })),
       dificultad: `${dif.icono} ${dif.nombre}`,
     }), 1800);
   }

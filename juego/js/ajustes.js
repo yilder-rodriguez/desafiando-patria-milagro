@@ -24,6 +24,25 @@ export const DIFICULTADES = {
 };
 export const dificultadActual = () => DIFICULTADES[AJUSTES.dificultad] || DIFICULTADES.normal;
 
+/** botones de dificultad (en la sala, junto al barrio: se elige antes de empezar) */
+export function montarDificultad(caja) {
+  caja.innerHTML = `<span class="dificultad__titulo">Dificultad</span>${Object.entries(DIFICULTADES).map(([k, d]) =>
+    `<button type="button" role="radio" data-dificultad="${k}"><b>${d.icono} ${d.nombre}</b><small>${d.vidas} vidas</small></button>`).join("")}`;
+  const pintar = () => {
+    for (const b of caja.querySelectorAll("[data-dificultad]")) {
+      const si = b.dataset.dificultad === (DIFICULTADES[AJUSTES.dificultad] ? AJUSTES.dificultad : "normal");
+      b.classList.toggle("activo", si);
+      b.setAttribute("aria-checked", String(si));
+    }
+  };
+  caja.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dificultad]");
+    if (b) guardarAjustes({ dificultad: b.dataset.dificultad });
+  });
+  alCambiarAjustes(pintar);
+  pintar();
+}
+
 try {
   Object.assign(AJUSTES, JSON.parse(localStorage.getItem(CLAVE) || "{}"));
 } catch { /* sin almacenamiento: valores por defecto */ }
@@ -53,9 +72,7 @@ export function montarPanelAjustes(caja) {
     <div class="fila">✨ Gráficos
       <span class="opciones">${["baja", "media", "alta"].map((c) => `<button type="button" data-calidad="${c}">${c[0].toUpperCase() + c.slice(1)}</button>`).join("")}</span>
     </div>
-    <div class="fila">😈 Dificultad
-      <span class="opciones">${Object.entries(DIFICULTADES).map(([k, d]) => `<button type="button" data-dificultad="${k}" title="${d.vidas} vidas">${d.icono} ${d.nombre}</button>`).join("")}</span>
-    </div>`;
+`;
   const pintar = () => {
     for (const i of caja.querySelectorAll("[data-k]")) {
       if (i.type === "checkbox") i.checked = AJUSTES[i.dataset.k];
@@ -66,7 +83,6 @@ export function montarPanelAjustes(caja) {
       o.textContent = o.dataset.o === "fov" ? `${v}°` : o.dataset.o === "musica" ? `${Math.round(v * 100)}%` : `${Number(v).toFixed(2)}×`;
     }
     for (const b of caja.querySelectorAll("[data-calidad]")) b.classList.toggle("activo", b.dataset.calidad === AJUSTES.calidad);
-    for (const b of caja.querySelectorAll("[data-dificultad]")) b.classList.toggle("activo", b.dataset.dificultad === AJUSTES.dificultad);
   };
   caja.addEventListener("input", (e) => {
     const k = e.target.dataset.k;
@@ -75,9 +91,7 @@ export function montarPanelAjustes(caja) {
     pintar();
   });
   caja.addEventListener("click", (e) => {
-    const b = e.target.closest?.("button");
-    if (b?.dataset.dificultad) { guardarAjustes({ dificultad: b.dataset.dificultad }); pintar(); return; }
-    const c = b?.dataset.calidad;
+    const c = e.target.closest?.("button")?.dataset.calidad;
     if (!c) return;
     guardarAjustes({ calidad: c });
     pintar();

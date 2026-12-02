@@ -14,6 +14,7 @@ import {
 } from "../mundo/personajes.js";
 import { compactar } from "../mundo/humanoide.js";
 import { chocaCon } from "../mundo/bogota.js";
+import { liberar } from "../mundo/liberar.js";
 
 export const TIPOS = {
   policia:   { crear: crearPolicia,        nombre: "el Policía",            patrulla: 2.4, persigue: 5.6, vista: 30, oido: 1.1, sonido: "pito", escala: 1.05, vida: 100 },
@@ -136,14 +137,15 @@ function crearBuscador(grilla) {
     }
     if (marca[fin] !== turno) return [];
     const camino = [];
-    for (let i = fin; i !== -1 && camino.length < 400; i = padre[i]) camino.push(aMundo(i));
+    for (let i = fin; i !== -1 && camino.length < tam * 4; i = padre[i]) camino.push(aMundo(i));
     camino.reverse();
-    // suavizar: saltarse puntos si hay línea directa
+    // suavizar: saltarse puntos si hay línea directa (mirando máx. ~50 m adelante:
+    // revisar todo el camino contra todo era carísimo en rutas largas)
     const suave = [camino[0]];
     let k = 0;
     while (k < camino.length - 1) {
       let lejos = k + 1;
-      for (let m = camino.length - 1; m > k + 1; m--) if (despejado(camino[k], camino[m])) { lejos = m; break; }
+      for (let m = Math.min(camino.length - 1, k + 25); m > k + 1; m--) if (despejado(camino[k], camino[m])) { lejos = m; break; }
       suave.push(camino[lejos]);
       k = lejos;
     }
@@ -314,7 +316,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
     },
     /** sacar a uno del juego (los refuerzos se van después de un rato) */
     quitar(p) {
-      scene.remove(p.modelo.grupo, p.barra, p.estrellas);
+      liberar(p.modelo.grupo, p.barra, p.estrellas);
       const k = lista.indexOf(p);
       if (k >= 0) lista.splice(k, 1);
     },
@@ -503,7 +505,7 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
     },
 
     destruir() {
-      for (const p of lista) scene.remove(p.modelo.grupo, p.barra, p.estrellas);
+      for (const p of lista) liberar(p.modelo.grupo, p.barra, p.estrellas);
     },
   };
 

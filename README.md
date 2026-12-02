@@ -217,6 +217,9 @@ Toda la música es **colombiana y original**, hecha con código (Python + NumPy)
 
 ---
 
+## 🧪 Pruebas automáticas
+En la carpeta [`pruebas/`](pruebas/) hay pruebas de caja negra (todo el recorrido como un jugador, con celular y teclado), casos borde (rescates, escondites, celular que se desconecta) y estrés (los 5 barrios seguidos midiendo memoria, y 160 celulares mandando botones al servidor).
+
 ## 🚀 Probarlo en tu PC (local)
 
 ```bash

@@ -10,7 +10,7 @@ import { Control, teclaInicio, mandosConectados, mandoOprimioA } from "./entrada
 import { conectarPantalla, direccionControl } from "./red.js";
 import { crearModoEscape } from "./modos/escape.js";
 import { NIVELES_ESCAPE } from "./mundo/niveles.js";
-import { montarPanelAjustes, alCambiarAjustes, AJUSTES } from "./ajustes.js";
+import { montarPanelAjustes, montarDificultad, alCambiarAjustes, AJUSTES } from "./ajustes.js";
 import { pintarLogros } from "./logros.js";
 import { pintarAlbum } from "./album.js";
 import {
@@ -255,6 +255,7 @@ function pintarBarrios() {
 }
 pintarBarrios();
 montarPanelAjustes($("#ajustesSala"));
+montarDificultad($("#dificultad"));
 montarPanelAjustes($("#ajustesPausa"));
 alCambiarAjustes((a) => { motor.calidad(a.calidad); audio.volumenMusica?.(a.musica); });
 
@@ -262,7 +263,8 @@ alCambiarAjustes((a) => { motor.calidad(a.calidad); audio.volumenMusica?.(a.musi
    JUEGO
    ===================================================================== */
 function empezar() {
-  if (jugadores.size === 0) return;
+  // ya hay partida (p. ej. Enter + clic en el mismo botón): no se arma la ciudad dos veces
+  if (jugadores.size === 0 || pantalla === "juego") return;
   audio.efecto("clic", 0.7);
   vitrina?.destruir();
   vitrina = null;

@@ -10,6 +10,7 @@
    ===================================================================== */
 import * as THREE from "three";
 import { chocaCon } from "../mundo/bogota.js";
+import { liberar } from "../mundo/liberar.js";
 
 export const ARMAS = [
   { id: "espuma",   icono: "🫧", nombre: "Espuma",   max: 12, recarga: 1.2, cadencia: 0.16, dano: 7 },
@@ -159,8 +160,8 @@ export function crearArmas({ scene, mundo, audio }) {
     },
 
     destruir() {
-      for (const b of balas) scene.remove(b.malla);
-      for (const e of efectos) scene.remove(e.malla);
+      for (const b of balas) liberar(b.malla);
+      for (const e of efectos) liberar(e.malla);
       balas.length = 0;
       efectos.length = 0;
     },

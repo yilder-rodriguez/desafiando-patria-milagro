@@ -15,19 +15,43 @@ import asyncio
 import json
 import random
 import socket
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
-VERSION = "4.5 · Bogotá decembrina y álbum de monas"
+VERSION = "4.6 · probado y pulido"
 
 RAIZ = Path(__file__).resolve().parent.parent
 JUEGO = RAIZ / "juego"
 MAX_JUGADORES = 4
 COLORES = ["#ffd23f", "#2f80ed", "#e23b4e", "#2fbf6b"]   # amarillo, azul, rojo, verde (¡como la bandera!)
+MAX_SALAS = 300                  # para que nadie tumbe el servidor abriendo pantallas sin fin
+MAX_MENSAJE_CONTROL = 300        # el celular manda mensajes cortitos
+MAX_MENSAJE_PANTALLA = 4000
+# lo único que un celular le puede decir a la pantalla (nada de fingir "entra" o "sale")
+TIPOS_CONTROL = {"input", "perfil", "empezar", "pausa"}
 
-app = FastAPI(title="Desafiando a la Patria Milagro")
+
+async def _latido():
+    """Render "duerme" los servicios gratis: este ping mantiene vivas las conexiones."""
+    while True:
+        await asyncio.sleep(25)
+        for sala in list(salas.values()):
+            await enviar(sala.pantalla, {"tipo": "ping"})
+            for c in list(sala.controles.values()):
+                await enviar(c, {"tipo": "ping"})
+
+
+@asynccontextmanager
+async def vida_app(_app):
+    tarea = asyncio.create_task(_latido())
+    yield
+    tarea.cancel()
+
+
+app = FastAPI(title="Desafiando a la Patria Milagro", lifespan=vida_app)
 
 
 @app.middleware("http")
@@ -79,6 +103,17 @@ async def enviar(ws: WebSocket, datos: dict):
         pass
 
 
+def leer(texto: str, limite: int) -> dict | None:
+    """Convierte el texto en un diccionario; si es basura, devuelve None (y la conexión sigue)."""
+    if len(texto) > limite:
+        return None
+    try:
+        datos = json.loads(texto)
+    except (ValueError, RecursionError):
+        return None
+    return datos if isinstance(datos, dict) else None
+
+
 # ----------------------------------------------------------------------------
 #  Info para el QR: en local, el celular necesita la IP de la red, no "localhost"
 # ----------------------------------------------------------------------------
@@ -114,21 +149,27 @@ def salud():
 @app.websocket("/ws/pantalla")
 async def ws_pantalla(ws: WebSocket):
     await ws.accept()
+    if len(salas) >= MAX_SALAS:
+        await enviar(ws, {"tipo": "error", "mensaje": "El servidor está lleno, intenta en un rato."})
+        await ws.close()
+        return
     codigo = nuevo_codigo()
     sala = Sala(codigo, ws)
     salas[codigo] = sala
     await enviar(ws, {"tipo": "sala", "codigo": codigo})
     try:
         while True:
-            datos = json.loads(await ws.receive_text())
+            datos = leer(await ws.receive_text(), MAX_MENSAJE_PANTALLA)
+            if datos is None:
+                continue
             # la pantalla le habla a un control (vibrar, puntaje) o a todos
             destino = datos.get("para")
             if destino is None:
                 for c in list(sala.controles.values()):
                     await enviar(c, datos)
-            elif destino in sala.controles:
+            elif isinstance(destino, int) and destino in sala.controles:
                 await enviar(sala.controles[destino], datos)
-    except (WebSocketDisconnect, RuntimeError, json.JSONDecodeError):
+    except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
         salas.pop(codigo, None)
@@ -164,32 +205,18 @@ async def ws_control(ws: WebSocket, codigo: str, nombre: str = "Jugador"):
     await enviar(sala.pantalla, {"tipo": "entra", "jugador": puesto, "nombre": nombre, "color": COLORES[puesto]})
     try:
         while True:
-            texto = await ws.receive_text()
-            if len(texto) > 300:          # nada de mensajes gigantes
+            datos = leer(await ws.receive_text(), MAX_MENSAJE_CONTROL)
+            if datos is None or datos.get("tipo") not in TIPOS_CONTROL:
                 continue
-            datos = json.loads(texto)
             datos["jugador"] = puesto
             await enviar(sala.pantalla, datos)
-    except (WebSocketDisconnect, RuntimeError, json.JSONDecodeError):
+    except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
         if sala.controles.get(puesto) is ws:
             sala.controles.pop(puesto, None)
             sala.nombres.pop(puesto, None)
             await enviar(sala.pantalla, {"tipo": "sale", "jugador": puesto})
-
-
-# Render "duerme" los servicios gratis: este ping ayuda a mantener viva la conexión
-@app.on_event("startup")
-async def latido():
-    async def ciclo():
-        while True:
-            await asyncio.sleep(25)
-            for sala in list(salas.values()):
-                await enviar(sala.pantalla, {"tipo": "ping"})
-                for c in list(sala.controles.values()):
-                    await enviar(c, {"tipo": "ping"})
-    asyncio.create_task(ciclo())
 
 
 # el juego se sirve al final para no tapar las rutas /api y /ws

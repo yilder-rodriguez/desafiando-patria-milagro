@@ -38,14 +38,6 @@ export function bola(r, m, x = 0, y = 0, z = 0, seg = 10) {
   o.castShadow = true;
   return o;
 }
-/** pivote para articulaciones (brazos, piernas) */
-export function articulacion(x, y, z, ...hijos) {
-  const p = new THREE.Group();
-  p.position.set(x, y, z);
-  for (const h of hijos) p.add(h);
-  return p;
-}
-
 /* ---------- textura del sombrero vueltiao (franjas blancas y negras) ---------- */
 let texVueltiao = null;
 function texturaVueltiao() {

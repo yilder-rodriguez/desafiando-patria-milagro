@@ -127,6 +127,21 @@ guardarAj();
 
 /* ---------------- moverse: joystick FLOTANTE (aparece donde pones el dedo) ---------------- */
 let corriendoBloqueado = false;
+/* si el celular se bloquea o cambia de app, los dedos "se pierden": se suelta todo */
+const reinicios = [];
+function soltarTodo() {
+  for (const f of reinicios) f();
+  presionados.clear();
+  document.querySelectorAll(".presionado").forEach((b) => b.classList.remove("presionado"));
+  estado.lx = estado.ly = estado.rx = estado.ry = 0;
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) soltarTodo(); });
+window.addEventListener("blur", soltarTodo);
+/** captura el dedo sin reventar si el navegador no lo permite (pasa en algunos iPhone) */
+function capturar(el, id) {
+  try { el.setPointerCapture(id); } catch { /* sin captura también funciona */ }
+}
+
 function joystickFlotante(zonaEl, stickEl, alMover, alSoltar) {
   const nub = stickEl.querySelector(".stick__nub");
   let dedo = null;
@@ -141,7 +156,7 @@ function joystickFlotante(zonaEl, stickEl, alMover, alSoltar) {
   zonaEl.addEventListener("pointerdown", (e) => {
     if (dedo !== null) return;
     dedo = e.pointerId;
-    zonaEl.setPointerCapture(dedo);
+    capturar(zonaEl, dedo);
     cx = e.clientX;
     cy = e.clientY;
     colocar(cx, cy);
@@ -165,7 +180,7 @@ function joystickFlotante(zonaEl, stickEl, alMover, alSoltar) {
     alMover(+dx.toFixed(2), +(-dy).toFixed(2), l);
   });
   const soltar = (e) => {
-    if (e.pointerId !== dedo) return;
+    if (e && e.pointerId !== dedo) return;
     dedo = null;
     nub.style.transform = "";
     stickEl.classList.remove("activo");
@@ -175,6 +190,8 @@ function joystickFlotante(zonaEl, stickEl, alMover, alSoltar) {
   };
   zonaEl.addEventListener("pointerup", soltar);
   zonaEl.addEventListener("pointercancel", soltar);
+  zonaEl.addEventListener("lostpointercapture", soltar);
+  reinicios.push(() => { if (dedo !== null) soltar(); });
 }
 joystickFlotante($("#zonaMover"), $("#stickL"), (x, y, l) => {
   estado.lx = x;
@@ -196,7 +213,7 @@ const arrastre = { dedo: null, x: 0, y: 0, mx: 0, my: 0 };
 zonaMirar.addEventListener("pointerdown", (e) => {
   if (aj.mirar !== "arrastre" || arrastre.dedo !== null) return;
   arrastre.dedo = e.pointerId;
-  zonaMirar.setPointerCapture(e.pointerId);
+  capturar(zonaMirar, e.pointerId);
   arrastre.x = e.clientX;
   arrastre.y = e.clientY;
   zonaMirar.classList.add("activa");
@@ -213,12 +230,14 @@ zonaMirar.addEventListener("pointermove", (e) => {
   }
 });
 const soltarMirar = (e) => {
-  if (e.pointerId !== arrastre.dedo) return;
+  if (e && e.pointerId !== arrastre.dedo) return;
   arrastre.dedo = null;
   zonaMirar.classList.remove("activa");
 };
 zonaMirar.addEventListener("pointerup", soltarMirar);
 zonaMirar.addEventListener("pointercancel", soltarMirar);
+zonaMirar.addEventListener("lostpointercapture", soltarMirar);
+reinicios.push(() => soltarMirar());
 joystickFlotante(zonaMirar, $("#stickR"), (x, y) => {
   if (aj.mirar !== "joystick") return;
   estado.rx = Math.max(-1, Math.min(1, x * aj.sens));
@@ -230,7 +249,7 @@ document.querySelectorAll("[data-b]").forEach((b) => {
   const nombre = b.dataset.b;
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    b.setPointerCapture(e.pointerId);
+    capturar(b, e.pointerId);
     presionados.add(nombre);
     b.classList.add("presionado");
     vibrar(12);
