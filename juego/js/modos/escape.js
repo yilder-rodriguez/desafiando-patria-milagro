@@ -12,8 +12,37 @@ import { crearJugadorFP } from "../fp/jugadorFP.js";
 import { crearPerseguidores } from "../fp/ia.js";
 import { crearTranseuntes, crearTrafico } from "../mundo/npc.js";
 import { crearMusicos } from "../mundo/musicos.js";
+import { crearEspuma } from "../fp/espuma.js";
+import { crearDoctor } from "../mundo/personajes.js";
+import { AJUSTES } from "../ajustes.js";
+import { compactar } from "../mundo/humanoide.js";
 
-const AJI_ESPERA = 12;
+const ESPUMA_MAX = 12;        // chorros en la lata
+const ESPUMA_RECARGA = 1.2;   // segundos por chorro que se recarga solo
+const ESPUMA_CADENCIA = 0.16; // segundos entre chorro y chorro si dejas oprimido
+
+/** voz de El Doctor (la voz del navegador, en español) */
+function decir(texto) {
+  try {
+    const s = window.speechSynthesis;
+    if (!s) return;
+    s.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    const voces = s.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("es"));
+    u.voice = voces.find((v) => /co|mx|us|419/i.test(v.lang)) || voces[0] || null;
+    u.lang = u.voice?.lang || "es-CO";
+    u.pitch = 0.6;
+    u.rate = 0.92;
+    u.volume = 1;
+    s.speak(u);
+  } catch { /* sin voz: solo el letrero */ }
+}
+const FRASES_DOCTOR = [
+  "¿Creíste que podías contra la Patria Milagro?",
+  "¡Aquí mando yo! ¡Atrápenlos!",
+  "Nadie se escapa de la Patria Milagro.",
+  "¿Ustedes otra vez? ¡Refuerzos, ya!",
+];
 
 export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicial = 0, alTerminar, alPausar }) {
   const { scene } = motor;
@@ -31,6 +60,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   let gente = null;
   let trafico = null;
   let musicos = null;
+  let espuma = null;
+  let doctor = null;            // { modelo, vida, habla }
+  let proximoDoctor = 55;
+  let luzDoctor = null;
 
   // ambiente sonoro
   const corazon = audio.bucle("latido");
@@ -41,7 +74,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
   /* estado de cada jugador que dura entre niveles */
   const js = jugadores.map((d, i) => ({
     d, i, fp: null, vidas: 3, puntos: 0, arepas: 0, sustos: 0,
-    fuera: false, salvo: false, invencible: 0, susto: 0, cazador: null, aji: 0, flash: 0, sangre: 0,
+    fuera: false, salvo: false, invencible: 0, susto: 0, cazador: null, flash: 0, sangre: 0,
+    espuma: ESPUMA_MAX, recarga: 0, cadencia: 0, espumazos: 0,
   }));
 
   /* =====================================================================
@@ -51,7 +85,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     nivelIdx = idx;
     nivel = NIVELES_ESCAPE[idx];
     limpiarNivel();
-    mundo = crearBogota(scene, { estilo: nivel.estilo, hora: nivel.hora });
+    mundo = crearBogota(scene, { estilo: nivel.estilo, hora: nivel.hora, renderer: motor.renderer });
 
     // punto de salida de los jugadores: lejos de la estación
     const inicio = mundo.puntoLibre(mundo.salida, LIMITE * 1.15);
@@ -116,13 +150,18 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     }
 
     // la ciudad viva: gente en los andenes y carros en la calle
-    gente = crearTranseuntes({ scene, mundo, cantidad: mundo.noche ? 45 : 110, lluvia: nivel.hora === "lluvia", audio });
+    gente = crearTranseuntes({ scene, mundo, cantidad: (mundo.noche ? 45 : 110) * (AJUSTES.calidad === "baja" ? 0.5 : 1) | 0, lluvia: nivel.hora === "lluvia", audio });
     trafico = crearTrafico({ scene, mundo, cantidad: mundo.noche ? 12 : 20, noche: mundo.noche, audio });
     musicos = crearMusicos({ scene, mundo, audio, hud });
+    espuma = crearEspuma({ scene, mundo, audio });
+    // el reflector de El Doctor existe desde el comienzo (apagado) para que no se trabe al aparecer
+    luzDoctor = new THREE.SpotLight(0xfff2d0, 0, 25, 0.45, 0.5, 1.2);
+    luzDoctor.position.set(0, -50, 0);
+    scene.add(luzDoctor, luzDoctor.target);
+    proximoDoctor = 45 + Math.random() * 25;
 
     prepararMapa();
     hud.nivel(`Nivel ${idx + 1} · ${nivel.barrio}`, nivel.frase);
-    hud.progreso(null);
     audio.musica(nivel.musica);
     ciudad.volumen(mundo.noche ? 0.15 : 0.35);
     murmullo.volumen(mundo.noche ? 0.06 : 0.22);
@@ -138,7 +177,10 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     gente?.destruir();
     trafico?.destruir();
     musicos?.destruir();
-    gente = trafico = musicos = null;
+    espuma?.destruir();
+    quitarDoctor();
+    if (luzDoctor) { scene.remove(luzDoctor, luzDoctor.target); luzDoctor.dispose(); luzDoctor = null; }
+    gente = trafico = musicos = espuma = null;
     perseguidores?.destruir();
     mundo?.destruir();
   }
@@ -320,7 +362,12 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       }
       j.fp.actualizar(dt, c, t);
       j.invencible = Math.max(0, j.invencible - dt);
-      j.aji = Math.max(0, j.aji - dt);
+      // la lata se recarga sola
+      if (j.espuma < ESPUMA_MAX) {
+        j.recarga += dt;
+        if (j.recarga >= ESPUMA_RECARGA) { j.recarga = 0; j.espuma++; }
+      }
+      j.cadencia = Math.max(0, j.cadencia - dt);
       j.flash = Math.max(0, j.flash - dt * 1.4);
       j.sangre = Math.max(0, j.sangre - dt * 0.4);
 
@@ -335,14 +382,19 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         continue;
       }
 
-      // X: echar ají a los ojos (aturde a los que estén enfrente)
-      if (j.pidioCancion) j.pidioCancion = false;          // ese X fue para el músico
-      else if (c.oprimio("x") && j.aji <= 0) {
-        j.aji = AJI_ESPERA;
-        const n = perseguidores.aturdir(j.fp);
-        audio.efecto("choque", 0.6, 1.6);
-        hud.flotante(j.i, n ? `🌶️ ¡Ají en los ojos! (${n})` : "🌶️ Le echaste ají al aire…");
-        red?.vibrar(j.d.id, 60);
+      // X: disparar ESPUMA DE CARNAVAL (si lo dejas oprimido sale chorro seguido)
+      if (j.pidioCancion) { if (!c.sostiene("x")) j.pidioCancion = false; }   // ese X fue para el músico
+      else if (c.sostiene("x") && j.cadencia <= 0) {
+        if (j.espuma > 0) {
+          j.espuma--;
+          j.cadencia = ESPUMA_CADENCIA;
+          j.fp.retroceso = 1;
+          espuma.disparar(j.fp);
+          if (c.oprimio("x")) red?.vibrar(j.d.id, 25);
+        } else if (c.oprimio("x")) {
+          hud.flotante(j.i, "🫧 ¡Se acabó la espuma! Espera que se recargue");
+          j.cadencia = 0.6;
+        }
       }
       // SELECT: mapa grande
       if (c.oprimio("select")) document.querySelectorAll(".vista")[j.i]?.classList.toggle("mapaGrande");
@@ -410,6 +462,41 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     jadeo.volumen(algunoAgotado ? 0.55 : 0);
     audio.ritmo(1 + peligroMax * 0.06);
 
+    /* --- espuma: ¿a quién le pegó? --- */
+    espuma?.actualizar(dt, perseguidores.lista, gente?.gente, (p, fp) => {
+      const j = js.find((o) => o.fp === fp);
+      p.golpes = (p.golpes || 0) + 1;
+      p.ultimoGolpe = t;
+      const fuerte = p.golpes >= 3;                 // 3 espumazos seguidos = queda ciego más rato
+      p.aturdido = Math.max(p.aturdido, fuerte ? 5 : 1.6);
+      p.baila = false;
+      p.embestida = 0;
+      if (fuerte) p.golpes = 0;
+      audio.efecto("plop", 0.7, 0.9 + Math.random() * 0.2);
+      if (j) {
+        j.puntos += fuerte ? 75 : 25;
+        j.espumazos++;
+        hud.flotante(j.i, fuerte ? `🫧 ¡ESPUMADO! ${p.cfg.nombre} no ve nada` : "🫧 ¡Espumazo! +25");
+      }
+    });
+    for (const p of perseguidores.lista) if (p.golpes && t - (p.ultimoGolpe || 0) > 4) p.golpes = 0;
+
+    /* --- El Doctor aparece de vez en cuando --- */
+    if (estado === "jugando" || estado === "estacion") {
+      proximoDoctor -= dt;
+      if (proximoDoctor <= 0 && !doctor) aparecerDoctor(t);
+    }
+    if (doctor) {
+      doctor.vida -= dt;
+      doctor.modelo.animar(t, 0);
+      // mira al jugador al que le habla
+      const o = doctor.objetivo.pos;
+      doctor.modelo.grupo.rotation.y = Math.atan2(o.x - doctor.modelo.grupo.position.x, o.z - doctor.modelo.grupo.position.z);
+      doctor.luz.intensity = 25 + Math.sin(t * 6) * 5;
+      if (doctor.vida < 0.6) doctor.modelo.grupo.scale.setScalar(Math.max(0.01, doctor.vida / 0.6));
+      if (doctor.vida <= 0) quitarDoctor();
+    }
+
     /* --- la ciudad viva --- */
     const pers = perseguidores.lista;
     const fpsActivos = js.filter((j) => !j.fuera && !j.salvo).map((j) => j.fp);
@@ -468,7 +555,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       hud.vista(j.i, {
         vidas: j.vidas, puntos: j.puntos, objetivo, brujula, distancia,
         energia: j.fuera || j.salvo ? null : j.fp.energia, agotado: j.fp.agotado,
-        aji: j.fuera || j.salvo ? null : Math.ceil(j.aji),
+        espuma: j.fuera || j.salvo ? null : j.espuma, espumaMax: ESPUMA_MAX,
         linterna: j.fp.linternaOn, atras: j.fp.mirandoAtras,
         peligro: j.fuera || j.salvo ? 0 : j.peligro, flash: j.flash, sangre: j.sangre,
         fuera: j.fuera, salvo: j.salvo,
@@ -478,6 +565,53 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     if (cuadro % 30 === 0) {
       for (const j of js) red?.estado(j.d.id, { vidas: j.vidas, puntos: j.puntos, fuera: j.fuera, nivel: nivel.barrio });
     }
+  }
+
+  /* =====================================================================
+     EL DOCTOR: llega, suelta su frase y manda refuerzos (dos policías)
+     ===================================================================== */
+  function aparecerDoctor(t) {
+    const vivos = js.filter((j) => !j.fuera && !j.salvo && j.susto <= 0);
+    if (!vivos.length) { proximoDoctor = 10; return; }
+    const j = vivos[(Math.random() * vivos.length) | 0];
+    // un punto libre ~14 m delante del jugador (para que lo vea)
+    const frente = new THREE.Vector3(-Math.sin(j.fp.yaw), 0, -Math.cos(j.fp.yaw));
+    let pos = null;
+    for (let d = 16; d > 6 && !pos; d -= 1.5) {
+      for (const lado of [0, 3, -3, 6, -6]) {
+        const q = j.fp.pos.clone().addScaledVector(frente, d).add(new THREE.Vector3(-frente.z * lado, 0, frente.x * lado));
+        if (!mundo.solidos.some((b) => q.x > b.minX - 0.6 && q.x < b.maxX + 0.6 && q.z > b.minZ - 0.6 && q.z < b.maxZ + 0.6)) { pos = q; break; }
+      }
+    }
+    if (!pos) { proximoDoctor = 8; return; }
+    const modelo = crearDoctor();
+    compactar(modelo.grupo);
+    modelo.grupo.position.set(pos.x, 0, pos.z);
+    modelo.grupo.scale.setScalar(1.05);
+    scene.add(modelo.grupo);
+    // reflector sobre él (entrada de "jefe")
+    const luz = luzDoctor;
+    luz.position.set(pos.x, 9, pos.z + 2);
+    luz.target.position.set(pos.x, 0, pos.z);
+    luz.intensity = 30;
+    const frase = FRASES_DOCTOR[(Math.random() * FRASES_DOCTOR.length) | 0];
+    doctor = { modelo, luz, vida: 7, objetivo: j.fp };
+    audio.efecto("doctor", 0.9);
+    setTimeout(() => decir(frase), 900);
+    for (const o of js) if (!o.fuera) hud.aviso(o.i, "🕴️ EL DOCTOR", `«${frase}»`, 4200);
+    // refuerzos
+    for (const lado of [-1.6, 1.6]) {
+      const q = pos.clone().add(new THREE.Vector3(-frente.z * lado, 0, frente.x * lado));
+      perseguidores.agregar("policia", q, j.fp).aturdido = 1.2;     // arrancan después de que él hable
+    }
+    proximoDoctor = 75 + Math.random() * 45;
+  }
+
+  function quitarDoctor() {
+    if (!doctor) return;
+    scene.remove(doctor.modelo.grupo);
+    doctor.luz.intensity = 0;
+    doctor = null;
   }
 
   function abrirEstacion() {
@@ -527,6 +661,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     get perseguidores() { return perseguidores; },
     get mundo() { return mundo; },
     get musicos() { return musicos; },
+    doctorYa() { proximoDoctor = 0; },          // para probar desde la consola
     get estado() { return estado; },
     arepasPendientes: () => arepas.filter((a) => !a.tomada).map((a) => a.pos),
     destruir() {

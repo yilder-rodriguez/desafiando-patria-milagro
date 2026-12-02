@@ -11,45 +11,28 @@
    X al lado, "toca una" y los perseguidores cercanos se ponen a bailar.
    ===================================================================== */
 import * as THREE from "three";
-import { mat, caja, cil, bola, articulacion, sombreroVueltiao } from "./personajes.js";
+import { mat, caja, cil, bola, sombreroVueltiao } from "./personajes.js";
+import { crearHumanoide, gorra, compactar } from "./humanoide.js";
 
-/* ---------- cuerpo base de un músico ---------- */
-function cuerpo({ piel = "#b07a50", camisa = "#f4f4f4", pantalon = "#2a2a30", zapatos = "#3a2414" }) {
-  const g = new THREE.Group();
-  const mPiel = mat(piel);
-  const mCamisa = mat(camisa);
-  const mPant = mat(pantalon);
-  const piernas = [-0.13, 0.13].map((x) => {
-    const p = articulacion(x, 0.85, 0, caja(0.18, 0.5, 0.2, mPant, 0, -0.25, 0), caja(0.16, 0.38, 0.18, mPant, 0, -0.62, 0), caja(0.2, 0.1, 0.32, mat(zapatos), 0, -0.82, 0.05));
-    g.add(p);
-    return p;
-  });
-  const torso = caja(0.52, 0.62, 0.3, mCamisa, 0, 1.15, 0);
-  g.add(torso);
-  const brazos = [-0.34, 0.34].map((x) => {
-    const b = articulacion(x, 1.4, 0, caja(0.14, 0.32, 0.16, mCamisa, 0, -0.14, 0), caja(0.12, 0.3, 0.14, mPiel, 0, -0.44, 0));
-    g.add(b);
-    return b;
-  });
-  const cabeza = new THREE.Group();
-  cabeza.position.y = 1.64;
-  cabeza.add(caja(0.34, 0.36, 0.32, mPiel));
-  cabeza.add(caja(0.06, 0.05, 0.02, mat("#1a1010"), -0.08, 0.04, 0.17));
-  cabeza.add(caja(0.06, 0.05, 0.02, mat("#1a1010"), 0.08, 0.04, 0.17));
-  cabeza.add(caja(0.16, 0.04, 0.02, mat("#7a2e2e"), 0, -0.09, 0.17));      // sonrisa
-  g.add(cabeza);
-  return { g, piernas, brazos, cabeza, torso };
+/* ---------- cuerpo base de un músico (humano "real") ---------- */
+function cuerpo({ piel: tez = "#b07a50", camisa = "#f4f4f4", pantalon = "#2a2a30", zapatos = "#3a2414", pelo = "corto", colorPelo = "#1a1410" }) {
+  const h = crearHumanoide({ tez, camisa, pantalon, zapatos, pelo, colorPelo });
+  // "cabeza" para los accesorios: centrada en la cara
+  const cara = new THREE.Group();
+  cara.position.y = 0.1;
+  h.cabeza.add(cara);
+  return { g: h.grupo, piernas: h.piernas, brazos: h.brazos, cabeza: cara, torso: h.torso };
 }
 
 /* ---------- los cinco músicos ---------- */
 const FABRICA = {
   juglar() {
     const c = cuerpo({ camisa: "#f7f3ea", pantalon: "#e8e0cc" });
-    const s = sombreroVueltiao(1.05);
-    s.position.y = 0.2;
+    const s = sombreroVueltiao(0.9);
+    s.position.y = 0.1;
     c.cabeza.add(s);
     // pañuelo rojo al cuello
-    c.g.add(caja(0.4, 0.1, 0.34, mat("#c8102e"), 0, 1.42, 0.02));
+    c.torso.add(caja(0.26, 0.07, 0.2, mat("#c8102e"), 0, 0.58, 0.03));
     // acordeón (con fuelle que se abre y se cierra)
     const acordeon = new THREE.Group();
     const lado = mat("#c8102e", { metalness: 0.2 });
@@ -73,14 +56,14 @@ const FABRICA = {
         c.brazos[0].rotation.z = 0.3 + f * 0.15;
         c.brazos[1].rotation.z = -0.3 - f * 0.15;
         c.g.rotation.z = Math.sin(t * 2.5) * 0.04;
-        c.cabeza.rotation.z = Math.sin(t * 2.5 + 1) * 0.12;          // canta con sentimiento
+        c.cabeza.parent.rotation.z = Math.sin(t * 2.5 + 1) * 0.12;   // canta con sentimiento
         c.piernas[0].rotation.x = Math.max(0, Math.sin(t * 5)) * 0.25;  // lleva el ritmo con el pie
       },
     };
   },
 
   cumbiambera() {
-    const c = cuerpo({ piel: "#9a6a44", camisa: "#f4f4f4", pantalon: "#9a6a44" });
+    const c = cuerpo({ piel: "#9a6a44", camisa: "#f4f4f4", pantalon: "#9a6a44", pelo: "largo" });
     // pollera (falda ancha de colores)
     const pollera = new THREE.Group();
     ["#e23b4e", "#ffd23f", "#2f80ed"].forEach((col, k) => {
@@ -91,8 +74,7 @@ const FABRICA = {
     });
     c.g.add(pollera);
     // flores en el pelo
-    c.cabeza.add(caja(0.38, 0.12, 0.36, mat("#1a1410"), 0, 0.2, -0.02));
-    c.cabeza.add(bola(0.08, mat("#e23b4e"), 0.16, 0.2, 0.08), bola(0.07, mat("#ffd23f"), 0.2, 0.12, 0.02));
+    c.cabeza.add(bola(0.05, mat("#e23b4e"), 0.09, 0.08, 0.04), bola(0.045, mat("#ffd23f"), 0.11, 0.03, 0.0));
     // manojo de velas encendidas en la mano
     const velas = new THREE.Group();
     for (let k = 0; k < 3; k++) {
@@ -119,9 +101,11 @@ const FABRICA = {
 
   picotero() {
     const c = cuerpo({ piel: "#5a3a24", camisa: "#30e0ff", pantalon: "#f4f4f4", zapatos: "#f4f4f4" });
-    c.cabeza.add(caja(0.36, 0.1, 0.36, mat("#ff3b8a"), 0, 0.2, 0));                  // gorra
-    c.cabeza.add(caja(0.36, 0.03, 0.22, mat("#ff3b8a"), 0, 0.16, 0.24));
-    c.cabeza.add(caja(0.3, 0.07, 0.03, mat("#111", { metalness: 0.8, roughness: 0.1 }), 0, 0.04, 0.17));  // gafas
+    const g1 = gorra("#ff3b8a");
+    g1.position.y = -0.1;
+    g1.rotation.y = Math.PI;                                                     // gorra al revés
+    c.cabeza.add(g1);
+    c.cabeza.add(caja(0.2, 0.045, 0.02, mat("#111", { metalness: 0.8, roughness: 0.1 }), 0, 0.03, 0.118));  // gafas
     // el PICÓ: bafle gigante pintado de colores con luces
     const pico = new THREE.Group();
     const cajon = caja(1.6, 2.2, 1.0, mat("#1a1a1a"), 0, 1.1, 0);
@@ -166,11 +150,11 @@ const FABRICA = {
   llanero() {
     const c = cuerpo({ piel: "#c08a5c", camisa: "#e8d8b0", pantalon: "#3a2a1a" });
     // sombrero llanero (ala ancha, copa baja)
-    const ala = cil(0.48, 0.5, 0.04, mat("#d8c088"), 0, 0.2, 0, 20);
-    const copa = cil(0.18, 0.2, 0.18, mat("#d8c088"), 0, 0.3, 0, 14);
-    const cinta = cil(0.205, 0.205, 0.05, mat("#3a2414"), 0, 0.24, 0, 14);
+    const ala = cil(0.3, 0.32, 0.03, mat("#d8c088"), 0, 0.1, 0, 20);
+    const copa = cil(0.12, 0.135, 0.13, mat("#d8c088"), 0, 0.17, 0, 14);
+    const cinta = cil(0.137, 0.137, 0.035, mat("#3a2414"), 0, 0.13, 0, 14);
     c.cabeza.add(ala, copa, cinta);
-    c.cabeza.add(caja(0.22, 0.05, 0.03, mat("#2a1a10"), 0, -0.04, 0.17));            // bigote
+    c.cabeza.add(caja(0.09, 0.02, 0.02, mat("#2a1a10"), 0, -0.04, 0.115));           // bigote
     // cuatro (guitarrita de 4 cuerdas)
     const cuatro = new THREE.Group();
     const madera = mat("#b0702a");
@@ -198,9 +182,8 @@ const FABRICA = {
   salsero() {
     const c = cuerpo({ piel: "#7a4e30", camisa: "#ff7a1a", pantalon: "#f4f4f4", zapatos: "#f4f4f4" });
     // camisa de flores: puntos de colores
-    for (let k = 0; k < 10; k++) c.torso.add(bola(0.04, mat(["#ffd23f", "#2fbf6b", "#ff3b8a"][k % 3]), (Math.random() - 0.5) * 0.44, (Math.random() - 0.5) * 0.5, 0.15, 6));
-    c.cabeza.add(caja(0.36, 0.08, 0.34, mat("#1a1410"), 0, 0.2, 0));
-    c.cabeza.add(cil(0.2, 0.22, 0.12, mat("#f2f2f2"), 0, 0.27, 0, 14), cil(0.32, 0.32, 0.02, mat("#f2f2f2"), 0, 0.21, 0, 16), cil(0.205, 0.205, 0.04, mat("#111"), 0, 0.23, 0, 14));   // sombrero blanco
+    for (let k = 0; k < 12; k++) c.torso.add(bola(0.03, mat(["#ffd23f", "#2fbf6b", "#ff3b8a"][k % 3]), (Math.random() - 0.5) * 0.3, 0.18 + Math.random() * 0.3, 0.135, 6));
+    c.cabeza.add(cil(0.12, 0.13, 0.1, mat("#f2f2f2"), 0, 0.15, 0, 14), cil(0.2, 0.2, 0.015, mat("#f2f2f2"), 0, 0.1, 0, 16), cil(0.131, 0.131, 0.03, mat("#111"), 0, 0.115, 0, 14));   // sombrero blanco
     return {
       ...c,
       animar(t, fuerte) {
@@ -269,6 +252,7 @@ export function crearMusicos({ scene, mundo, audio, hud }) {
   }
   tipos.forEach((tipo, k) => {
     const m = FABRICA[tipo]();
+    compactar(m.g);
     const s = sitios[k];
     // contenedor (la animación mueve al personaje por dentro)
     const base = new THREE.Group();

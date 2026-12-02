@@ -3,12 +3,15 @@
    Todos los personajes en 3D estilo "low poly" (como juegos de 64 bits),
    hechos con formas simples y animados con código.
 
-   Jugador ............ colombiano con sombrero vueltiao
-   Caos de la calle ... agente de tránsito, perro callejero, cobrador en moto
+   Jugador ............ colombiano con sombrero vueltiao (cuerpo de humanoide.js)
+   Caos de la calle ... policía, agente de tránsito, perro callejero, cobrador en moto
+   El Doctor .......... el jefe de la Patria Milagro (aparece de vez en cuando)
    Corraleja .......... toro bravo
    Leyendas ........... La Llorona, La Patasola, El Mohán, El Sombrerón
    ===================================================================== */
 import * as THREE from "three";
+import { crearHumanoide, gorra, piel } from "./humanoide.js";
+import { texturaTexto } from "./objetos.js";
 
 /* ---------- utilidades ---------- */
 const cacheMat = new Map();
@@ -80,125 +83,120 @@ export function sombreroVueltiao(escala = 1) {
    JUGADOR
    ===================================================================== */
 export function crearJugador(color = "#ffd23f") {
-  const g = new THREE.Group();
-  const piel = mat("#c98e67");
-  const camiseta = mat(color);
-  const jean = mat("#2b3f6b");
-  const tenis = mat("#f4f4f4");
-
-  // piernas
-  const piernas = [-0.13, 0.13].map((x) => {
-    const pierna = articulacion(x, 0.85, 0,
-      caja(0.18, 0.5, 0.2, jean, 0, -0.25, 0),
-      caja(0.16, 0.38, 0.18, jean, 0, -0.62, 0),
-      caja(0.2, 0.1, 0.32, tenis, 0, -0.82, 0.05));
-    g.add(pierna);
-    return pierna;
+  const h = crearHumanoide({ tez: "#c98e67", camisa: color, pantalon: "#2b3f6b", zapatos: "#f4f4f4" });
+  const g = h.grupo;
+  // franja tricolor en la camiseta y mochila wayuu
+  const franja = new THREE.Group();
+  [["#ffd23f", 0.04], ["#2f80ed", 0], ["#e23b4e", -0.035]].forEach(([c, y]) => {
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.218, 0.2, 0.035, 16), piel(c));
+    f.scale.set(1, 1, 0.66);
+    f.position.y = y;
+    franja.add(f);
   });
-  // torso con franja tricolor
-  const torso = caja(0.5, 0.6, 0.3, camiseta, 0, 1.15, 0);
-  g.add(torso);
-  g.add(caja(0.51, 0.06, 0.31, mat("#ffd23f"), 0, 1.02, 0));
-  g.add(caja(0.51, 0.04, 0.31, mat("#2f80ed"), 0, 0.97, 0));
-  g.add(caja(0.51, 0.04, 0.31, mat("#e23b4e"), 0, 0.93, 0));
-  // mochila wayuu
-  g.add(caja(0.34, 0.4, 0.14, mat("#d9367a"), 0, 1.15, -0.22));
-  g.add(caja(0.34, 0.08, 0.15, mat("#ffb020"), 0, 1.08, -0.22));
-  // brazos
-  const brazos = [-0.33, 0.33].map((x) => {
-    const b = articulacion(x, 1.38, 0,
-      caja(0.14, 0.32, 0.16, camiseta, 0, -0.14, 0),
-      caja(0.12, 0.3, 0.14, piel, 0, -0.44, 0));
-    g.add(b);
-    return b;
-  });
-  // cabeza
-  const cabeza = new THREE.Group();
-  cabeza.position.y = 1.62;
-  cabeza.add(caja(0.34, 0.36, 0.32, piel));
-  cabeza.add(caja(0.06, 0.06, 0.02, mat("#1a1010"), -0.08, 0.03, 0.17));
-  cabeza.add(caja(0.06, 0.06, 0.02, mat("#1a1010"), 0.08, 0.03, 0.17));
-  cabeza.add(caja(0.14, 0.03, 0.02, mat("#7a2e2e"), 0, -0.09, 0.17));
-  const sombrero = sombreroVueltiao();
+  franja.position.y = 0.14;
+  h.torso.add(franja);
+  const mochila = caja(0.3, 0.36, 0.12, mat("#d9367a"), 0, 0.3, -0.19);
+  mochila.add(caja(0.3, 0.07, 0.13, mat("#ffb020"), 0, -0.08, 0));
+  h.torso.add(mochila);
+  const sombrero = sombreroVueltiao(0.85);
   sombrero.position.y = 0.2;
-  cabeza.add(sombrero);
-  g.add(cabeza);
-
+  h.cabeza.add(sombrero);
   // anillo de color del jugador en el piso (para reconocerse)
   const anillo = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 24), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 }));
   anillo.rotation.x = -Math.PI / 2;
   anillo.position.y = 0.03;
   g.add(anillo);
+  return { grupo: g, cabeza: h.cabeza, animar: h.animar };
+}
 
+/* =====================================================================
+   CAOS DE LA CALLE (gente de uniforme)
+   ===================================================================== */
+/** chaleco reflectivo encima del pecho */
+function chaleco(h, color, texto) {
+  const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.178, 0.26, 4, 12), piel(color, { emissive: new THREE.Color(color).multiplyScalar(0.25) }));
+  c.scale.set(1.28, 0.95, 0.82);
+  c.position.y = 0.3;
+  c.castShadow = true;
+  h.torso.add(c);
+  const banda = new THREE.Mesh(new THREE.CylinderGeometry(0.232, 0.232, 0.04, 16), piel("#e8e8e8", { emissive: new THREE.Color("#555") }));
+  banda.scale.set(1, 1, 0.64);
+  banda.position.y = 0.24;
+  h.torso.add(banda);
+  if (texto) {
+    const letrero = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.08), new THREE.MeshBasicMaterial({ map: texturaTexto(texto, "#1a1a1a", "#fff", 256, 60), transparent: true }));
+    letrero.position.set(0, 0.36, -0.15);
+    letrero.rotation.y = Math.PI;
+    h.torso.add(letrero);
+  }
+}
+
+export function crearAgenteTransito() {
+  const h = crearHumanoide({ tez: "#b07a55", camisa: "#c6f000", pantalon: "#1d2a3a", zapatos: "#111" });
+  chaleco(h, "#c6f000", "TRÁNSITO");
+  const gorro = gorra("#f2f2f2", "#111");
+  h.cabeza.add(gorro);
+  h.cabeza.add(caja(0.05, 0.03, 0.04, mat("#c0c0c0", { metalness: 0.8 }), 0, 0.03, 0.12));   // pito en la boca
   return {
-    grupo: g,
-    cabeza,
-    /** fase de carrera: vel 0 = quieto, 1 = corriendo */
-    animar(t, vel = 1, estado = "corre") {
-      const f = t * 12 * Math.max(0.4, vel);
-      const a = 0.9 * Math.min(1, vel);
-      if (estado === "desliza") {
-        torso.rotation.x = -1.1;
-        piernas.forEach((p) => (p.rotation.x = -1.3));
-        brazos.forEach((b) => (b.rotation.x = -2.2));
-        cabeza.position.set(0, 0.85, 0.55);
-        return;
+    grupo: h.grupo,
+    nombre: "Agente de tránsito",
+    ojos: { y: 1.79, z: 0.12 },
+    animar(t, vel = 1, estado) {
+      h.animar(t, vel, estado);
+      if (estado !== "atrapado") {
+        h.brazos[0].rotation.x = -2.6 + Math.sin(t * 9) * 0.4;     // brazo arriba: "¡pare!"
+        h.brazos[0].userData.codo.rotation.x = 0;
       }
-      torso.rotation.x = 0;
-      cabeza.position.set(0, 1.62 + Math.abs(Math.sin(f)) * 0.04 * vel, 0);
-      piernas[0].rotation.x = Math.sin(f) * a;
-      piernas[1].rotation.x = -Math.sin(f) * a;
-      brazos[0].rotation.x = -Math.sin(f) * a * 0.9;
-      brazos[1].rotation.x = Math.sin(f) * a * 0.9;
-      if (estado === "salta") {
-        piernas[0].rotation.x = -0.9;
-        piernas[1].rotation.x = 0.4;
-        brazos.forEach((b) => (b.rotation.x = -2.6));
-      }
-      if (estado === "atrapado") {
-        brazos.forEach((b) => (b.rotation.x = -3));
-      }
+      h.cabeza.rotation.z = Math.sin(t * 5) * 0.08;
     },
   };
 }
 
-/* =====================================================================
-   CAOS DE LA CALLE
-   ===================================================================== */
-export function crearAgenteTransito() {
-  const g = new THREE.Group();
-  const piel = mat("#b07a55");
-  const chaleco = mat("#c6f000", { emissive: new THREE.Color("#3a4a00") });
-  const pantalon = mat("#1d2a3a");
-  const piernas = [-0.13, 0.13].map((x) => {
-    const p = articulacion(x, 0.85, 0, caja(0.2, 0.85, 0.22, pantalon, 0, -0.42, 0), caja(0.22, 0.08, 0.3, mat("#111"), 0, -0.85, 0.04));
-    g.add(p);
-    return p;
-  });
-  g.add(caja(0.56, 0.65, 0.34, chaleco, 0, 1.17, 0));
-  g.add(caja(0.57, 0.06, 0.35, mat("#e0e0e0", { emissive: new THREE.Color("#555") }), 0, 1.2, 0));   // reflectivo
-  const brazos = [-0.36, 0.36].map((x) => {
-    const b = articulacion(x, 1.42, 0, caja(0.15, 0.6, 0.17, chaleco, 0, -0.28, 0), caja(0.12, 0.12, 0.12, mat("#fff"), 0, -0.62, 0));
-    g.add(b);
-    return b;
-  });
-  const cabeza = new THREE.Group();
-  cabeza.position.y = 1.68;
-  cabeza.add(caja(0.34, 0.36, 0.32, piel));
-  cabeza.add(caja(0.38, 0.12, 0.36, mat("#f2f2f2"), 0, 0.2, 0));
-  cabeza.add(caja(0.38, 0.03, 0.2, mat("#111"), 0, 0.15, 0.24));           // visera
-  cabeza.add(caja(0.08, 0.04, 0.06, mat("#c0c0c0", { metalness: 0.8 }), 0, -0.1, 0.19));   // pito
-  g.add(cabeza);
+/** Policía (los "tombos"): uniforme verde y chaleco fosforescente */
+export function crearPolicia() {
+  const h = crearHumanoide({ tez: ["#c08a5c", "#9a6a44", "#d9a878"][(Math.random() * 3) | 0], camisa: "#3d5a3a", mangas: "larga", pantalon: "#2f4a2c", zapatos: "#111" });
+  chaleco(h, "#9cff2e", "POLICÍA");
+  h.cabeza.add(gorra("#2f4a2c", "#1a1a1a"));
+  // bolillo en la mano
+  const bolillo = cil(0.025, 0.025, 0.5, mat("#111"), 0, -0.3, 0.12, 8);
+  bolillo.rotation.x = Math.PI / 2;
+  h.brazos[1].userData.codo.add(bolillo);
   return {
-    grupo: g,
-    nombre: "Agente de tránsito",
-    animar(t, vel = 1) {
-      const f = t * 11;
-      piernas[0].rotation.x = Math.sin(f) * 0.8 * vel;
-      piernas[1].rotation.x = -Math.sin(f) * 0.8 * vel;
-      brazos[0].rotation.x = -2.6 + Math.sin(t * 9) * 0.4;     // brazo arriba: "¡pare!"
-      brazos[1].rotation.x = Math.sin(f) * 0.7;
-      cabeza.rotation.z = Math.sin(t * 5) * 0.08;
+    grupo: h.grupo,
+    nombre: "el Policía",
+    ojos: { y: 1.79, z: 0.12 },
+    animar(t, vel = 1, estado) {
+      h.animar(t, vel, estado);
+      if (estado !== "atrapado" && vel > 0.5) h.brazos[1].rotation.x = -1.6 + Math.sin(t * 8) * 0.5;     // agita el bolillo
+    },
+  };
+}
+
+/** El Doctor: el "jefe" de la Patria Milagro (personaje inventado) */
+export function crearDoctor() {
+  const h = crearHumanoide({ tez: "#e0b48c", camisa: "#1c1c22", mangas: "larga", pantalon: "#1c1c22", zapatos: "#0a0a0a", pelo: "corto", colorPelo: "#8a8a8a", grueso: 1.08 });
+  // camisa blanca, corbata roja y gafas oscuras
+  const camisa = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.3), piel("#f4f4f4"));
+  camisa.position.set(0, 0.36, 0.138);
+  const corbata = caja(0.045, 0.26, 0.02, mat("#c8102e"), 0, 0.34, 0.145);
+  h.torso.add(camisa, corbata);
+  h.cabeza.add(caja(0.2, 0.045, 0.02, mat("#050505", { metalness: 0.9, roughness: 0.1 }), 0, 0.13, 0.118));
+  // banda tricolor en el pecho
+  const banda = caja(0.06, 0.5, 0.02, mat("#ffd23f"), 0.08, 0.32, 0.14);
+  banda.rotation.z = 0.6;
+  h.torso.add(banda);
+  return {
+    grupo: h.grupo,
+    nombre: "El Doctor",
+    animar(t, vel = 0, estado) {
+      h.animar(t, vel, estado);
+      if (vel < 0.2) {
+        // señala con el dedo mientras habla
+        h.brazos[1].rotation.x = -1.5 + Math.sin(t * 3) * 0.15;
+        h.brazos[1].userData.codo.rotation.x = 0;
+        h.brazos[0].rotation.z = 0.15;
+        h.cabeza.rotation.y = Math.sin(t * 1.5) * 0.25;
+      }
     },
   };
 }
@@ -473,8 +471,4 @@ export function crearSombreron() {
 }
 
 /* ---------- catálogo por tipo de persecución ---------- */
-export const PERSEGUIDORES = {
-  caos: [crearAgenteTransito, crearPerro, crearCobradorMoto],
-  corraleja: [crearToro],
-  leyendas: [crearLlorona, crearPatasola, crearMohan, crearSombreron],
-};
+

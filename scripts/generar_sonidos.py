@@ -244,8 +244,6 @@ def cumbia(bpm=100, progresion=("Am", "E", "E", "Am", "Dm", "Am", "E", "Am"), me
 MELODIA_FIESTA = [("E5", 1), ("C5", .5), ("D5", .5), ("E5", 1), ("A4", 1), ("-", .5), ("G#4", .5), ("B4", 1), ("E5", 1), ("D5", 1),
                   ("C5", .5), ("B4", .5), ("A4", 1), ("C5", 1), ("E5", .5), ("F5", .5), ("E5", 1), ("D5", .5), ("C5", .5), ("B4", 2), ("-", 2),
                   ("A5", 1), ("G5", .5), ("F5", .5), ("E5", 1), ("C5", 1), ("D5", .5), ("E5", .5), ("D5", .5), ("B4", .5), ("A4", 2), ("-", 2)]
-MELODIA_CARRERA = [("A4", .5), ("C5", .5), ("E5", .5), ("A5", .5), ("G#5", .5), ("E5", .5), ("B4", 1), ("E5", .5), ("D5", .5), ("C5", .5), ("B4", .5),
-                   ("A4", 1), ("-", 1), ("C5", .5), ("D5", .5), ("E5", 1), ("F5", .5), ("E5", .5), ("D5", 1), ("B4", 1), ("A4", 2)]
 MELODIA_MISTERIO = [("E4", 2), ("F4", 1), ("E4", 1), ("D#4", 2), ("-", 2), ("B4", 2), ("C5", 1), ("B4", 1), ("A4", 3), ("-", 1),
                     ("E5", 1.5), ("D5", .5), ("C5", 1), ("B4", 1), ("A4", 2), ("G#4", 2), ("-", 4)]
 
@@ -260,17 +258,6 @@ def barrido(f0, f1, dur, forma="seno"):
     return (np.sin(fase) if forma == "seno" else np.sign(np.sin(fase)) * 0.5)
 
 
-def salto():
-    t = tiempo(0.22)
-    return barrido(300, 900, 0.22, "cuadrada") * np.exp(-t * 9) * 0.7
-
-
-def moneda():
-    t1, t2 = tiempo(0.07), tiempo(0.3)
-    x = np.concatenate([np.sign(np.sin(2 * np.pi * 988 * t1)) * 0.4, np.sign(np.sin(2 * np.pi * 1319 * t2)) * 0.4 * np.exp(-t2 * 9)])
-    return x
-
-
 def arepa():
     x = np.zeros(int(0.8 * SR))
     for i, n in enumerate(["C5", "E5", "G5", "C6"]):
@@ -279,20 +266,6 @@ def arepa():
     t = tiempo(0.8)
     x += pasa_altos(ruido(len(t)), 5000) * np.exp(-t * 4) * 0.12        # "chisss" de la parrilla
     return reverb(x, 0.8, 0.2)
-
-
-def choque():
-    t = tiempo(0.6)
-    x = np.sin(2 * np.pi * (70 + 120 * np.exp(-t * 25)) * t) * np.exp(-t * 9)
-    x += paso_bajo_rapido(ruido(len(t)), 2500) * np.exp(-t * 14) * 0.8
-    return np.tanh(x * 2)
-
-
-def atrapado():
-    t = tiempo(1.2)
-    f = 600 * np.exp(-t * 1.3)
-    x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.4 * (1 + 0.5 * np.sin(2 * np.pi * 9 * t))
-    return reverb(paso_bajo_rapido(x * envolvente(len(t), 0.01, 0.3), 3000), 1.0, 0.2)
 
 
 def nivel():
@@ -306,20 +279,6 @@ def nivel():
     mezclar_en(x, alegre(1.2), 0.9, 0.8)
     mezclar_en(x, llamador(), 0.9, 0.9)
     return reverb(x, 1.5, 0.25)
-
-
-def turbo():
-    t = tiempo(1.0)
-    x = barrido(150, 1200, 1.0) * 0.5 + paso_bajo(ruido(len(t)), np.linspace(400, 6000, len(t))) * 0.5
-    return x * envolvente(len(t), 0.05, 0.3)
-
-
-def escudo():
-    x = np.zeros(int(1.2 * SR))
-    for k in range(8):
-        t = tiempo(0.6)
-        mezclar_en(x, np.sin(2 * np.pi * (1500 + k * 220) * t) * np.exp(-t * 7), k * 0.05, 0.3)
-    return reverb(x, 1.2, 0.35)
 
 
 def pito():
@@ -910,10 +869,44 @@ def joropo(bpm=165):
     return loop_perfecto(reverb(normalizar(x), 1.3, 0.16), 1.0)
 
 
+# ----------------------------------------------------------------------------
+#  Espuma de carnaval y El Doctor
+# ----------------------------------------------------------------------------
+def espuma():
+    """¡Psssst! de la lata de espuma."""
+    t = tiempo(0.28)
+    x = pasa_altos(ruido(len(t)), 2500) * (0.6 + 0.4 * np.sin(2 * np.pi * 35 * t))
+    x += pasa_altos(ruido(len(t)), 6000) * 0.4
+    return x * envolvente(len(t), 0.01, 0.12)
+
+
+def plop():
+    """Espumazo en la cara."""
+    t = tiempo(0.3)
+    x = np.sin(2 * np.pi * (500 * np.exp(-t * 18) + 120) * t) * np.exp(-t * 14)
+    x += paso_bajo_rapido(ruido(len(t)), 2500) * np.exp(-t * 25) * 0.6
+    return x
+
+
+def doctor():
+    """Entrada de El Doctor: metales graves y solemnes + redoble."""
+    dur = 2.6
+    x = np.zeros(int(dur * SR))
+    for k, (ac, ini) in enumerate(((["D3", "F3", "A3"], 0.0), (["C#3", "E3", "A3"], 0.7), (["D3", "F3", "A#3"], 1.2))):
+        d = 0.6 if k < 2 else 1.4
+        s = sum(metal(nota(n), d, 0.7) for n in ac) + metal(nota(ac[0]) / 2, d, 0.4)
+        mezclar_en(x, s, ini, 0.35)
+    for k in range(18):
+        t = tiempo(0.08)
+        mezclar_en(x, pasa_altos(ruido(len(t)), 1500) * np.exp(-t * 40), k * 0.035, 0.25 + k * 0.02)
+    mezclar_en(x, bombo(45), 1.2, 1.0)
+    return reverb(normalizar(x), 2.0, 0.3)
+
+
 if __name__ == "__main__":
     print(f"Generando sonidos en {SALIDA} ...")
     sonidos = {
-        "arepa": arepa, "choque": choque, "nivel": nivel,
+        "arepa": arepa, "nivel": nivel,
         "pito": pito, "ladrido": ladrido, "moto": moto, "bramido": bramido,
         "lamento": lamento, "cuenta": lambda: bip(660, 0.18), "ya": lambda: bip(990, 0.5), "derrota": derrota,
         "victoria": victoria, "unirse": unirse, "clic": clic,
@@ -930,6 +923,7 @@ if __name__ == "__main__":
         "cumbia": lambda: cumbia(100, melodia=MELODIA_FIESTA),
         "cumbia_noche": lambda: cumbia(82, ("Am", "E", "Dm", "E"), melodia=MELODIA_MISTERIO, oscura=True),
         "champeta": champeta, "salsa": salsa, "porro": porro, "joropo": joropo,
+        "espuma": espuma, "plop": plop, "doctor": doctor,
     })
     import sys
     solo = set(sys.argv[1:])

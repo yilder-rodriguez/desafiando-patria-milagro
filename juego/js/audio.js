@@ -16,6 +16,9 @@ const ARCHIVOS = {
   salsa: "audio/salsa.mp3",
   porro: "audio/porro.mp3",
   joropo: "audio/joropo.mp3",
+  espuma: "audio/espuma.mp3",
+  plop: "audio/plop.mp3",
+  doctor: "audio/doctor.mp3",
   gente: "audio/gente.mp3",
   grito1: "audio/grito1.mp3",
   grito2: "audio/grito2.mp3",
@@ -38,7 +41,6 @@ const ARCHIVOS = {
   // efectos
   salto: "audio/salto.mp3",
   arepa: "audio/arepa.mp3",
-  choque: "audio/choque.mp3",
   nivel: "audio/nivel.mp3",
   pito: "audio/pito.mp3",
   ladrido: "audio/ladrido.mp3",

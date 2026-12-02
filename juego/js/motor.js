@@ -18,9 +18,13 @@ export function crearMotor(canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   /** calidad gráfica: baja (rápido), media, alta (sombras suaves y más resolución) */
+  let prTope = 1;          // resolución máxima según la calidad elegida
+  let prActual = 1;
   function calidad(c) {
     const base = Math.min(window.devicePixelRatio, movil ? 1.2 : 1.5);
-    renderer.setPixelRatio(c === "baja" ? Math.min(base, 0.75) : c === "media" ? Math.min(base, 1) : base);
+    prTope = c === "baja" ? Math.min(base, 0.75) : c === "media" ? Math.min(base, 1) : base;
+    prActual = prTope;
+    renderer.setPixelRatio(prActual);
     const sombras = c !== "baja";
     const tipo = c === "alta" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     if (renderer.shadowMap.enabled !== sombras || renderer.shadowMap.type !== tipo) {
@@ -56,9 +60,38 @@ export function crearMotor(canvas) {
   let actualizador = null;
   let pausa = false;
   const reloj = new THREE.Clock();
+  // RESOLUCIÓN DINÁMICA: si el PC no da, baja un poquito la resolución
+  // (se nota mucho menos que un juego trabado); si sobra, la vuelve a subir
+  let cuadros = 0;
+  let acumulado = 0;
+  let holgura = 0;
+  function medir(dt) {
+    cuadros++;
+    acumulado += dt;
+    if (acumulado < 1) return;
+    const fps = cuadros / acumulado;
+    cuadros = 0;
+    acumulado = 0;
+    if (fps < 42 && prActual > prTope * 0.55) {
+      prActual = Math.max(prTope * 0.55, prActual - 0.12);
+      renderer.setPixelRatio(prActual);
+      ajustar();
+      holgura = 0;
+    } else if (fps > 57 && prActual < prTope) {
+      if (++holgura >= 3) {
+        prActual = Math.min(prTope, prActual + 0.08);
+        renderer.setPixelRatio(prActual);
+        ajustar();
+        holgura = 0;
+      }
+    } else holgura = 0;
+  }
+
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(reloj.getDelta(), 0.05);
+    const crudo = reloj.getDelta();
+    const dt = Math.min(crudo, 0.05);
     const t = reloj.elapsedTime;
+    if (document.visibilityState === "visible") medir(crudo);
     if (actualizador && !pausa) actualizador(dt, t);
     const W = window.innerWidth;
     const H = window.innerHeight;
@@ -77,6 +110,7 @@ export function crearMotor(canvas) {
 
   return {
     renderer, scene, camaraMenu, calidad,
+    get resolucion() { return prActual; },
     get camera() { return vistas[0].camara; },
     usar(f) { actualizador = f; },
     pausar(p) { pausa = p; },

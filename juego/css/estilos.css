@@ -243,3 +243,5 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); b
 .pausa .panelAjustes { width: min(640px, 92vw); padding: 16px; border-radius: 16px; background: rgba(0,0,0,.45); text-align: left; }
 .pausa__botones { display: flex; gap: 12px; margin-top: 12px; }
 .pausa { cursor: default; justify-items: center; }
+.vista__aji.vacia { color: #ff8a8a; animation: parpadeo .5s steps(2) infinite; }
+.version { position: fixed; left: 10px; bottom: 6px; font-size: .65rem; opacity: .45; z-index: 5; pointer-events: none; }

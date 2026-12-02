@@ -10,11 +10,13 @@
 import * as THREE from "three";
 import {
   crearAgenteTransito, crearPerro, crearCobradorMoto, crearToro,
-  crearLlorona, crearPatasola, crearMohan, crearSombreron,
+  crearLlorona, crearPatasola, crearMohan, crearSombreron, crearPolicia,
 } from "../mundo/personajes.js";
+import { compactar } from "../mundo/humanoide.js";
 import { chocaCon } from "../mundo/bogota.js";
 
 export const TIPOS = {
+  policia:   { crear: crearPolicia,        nombre: "el Policía",            patrulla: 2.4, persigue: 5.6, vista: 30, oido: 1.1, sonido: "pito", escala: 1.05 },
   agente:    { crear: crearAgenteTransito, nombre: "el Agente de Tránsito", patrulla: 2.2, persigue: 5.4, vista: 30, oido: 1.0, sonido: "pito", escala: 1.15 },
   perro:     { crear: crearPerro,          nombre: "el Perro Callejero",    patrulla: 3.0, persigue: 6.3, vista: 18, oido: 1.6, sonido: "ladrido", escala: 1.6 },
   moto:      { crear: crearCobradorMoto,   nombre: "el Cobrador en Moto",   patrulla: 3.5, persigue: 6.8, vista: 32, oido: 1.0, sonido: "moto", escala: 1.1 },
@@ -158,9 +160,10 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
   const buscador = crearBuscador(mundo.grilla);
   const lista = [];
 
-  for (const tipo of tipos) {
+  function crearUno(tipo, pos) {
     const cfg = TIPOS[tipo];
     const modelo = cfg.crear();
+    compactar(modelo.grupo);
     modelo.grupo.scale.setScalar(cfg.escala);
     // ojos que brillan (de noche dan miedo de verdad)
     const ojos = new THREE.Group();
@@ -169,15 +172,18 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
       o.position.set(x, 0, 0);
       ojos.add(o);
     }
-    const caja = new THREE.Box3().setFromObject(modelo.grupo);
-    ojos.position.set(0, (caja.max.y - modelo.grupo.position.y) / cfg.escala - 0.22, 0.2);
+    if (modelo.ojos) ojos.position.set(0, modelo.ojos.y, modelo.ojos.z);
+    else {
+      const caja = new THREE.Box3().setFromObject(modelo.grupo);
+      ojos.position.set(0, (caja.max.y - modelo.grupo.position.y) / cfg.escala - 0.22, 0.2);
+    }
     ojos.visible = noche || cfg.fantasma;
     modelo.grupo.add(ojos);
     scene.add(modelo.grupo);
 
-    lista.push({
+    const p = {
       tipo, cfg, modelo, ojos,
-      pos: mundo.puntoLibre(mundo.salida, 25),
+      pos: pos ? pos.clone() : mundo.puntoLibre(mundo.salida, 25),
       estado: "patrulla",
       objetivo: null,          // jugador que persigue
       ultimoVisto: null,
@@ -192,8 +198,12 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
       rumbo: 0,
       vel: 0,
       fasePaso: 0,
-    });
+      golpes: 0,
+    };
+    lista.push(p);
+    return p;
   }
+  for (const tipo of tipos) crearUno(tipo);
 
   /** ¿el perseguidor ve al jugador? */
   function ve(p, j) {
@@ -248,23 +258,12 @@ export function crearPerseguidores({ scene, mundo, tipos, dificultad, audio, noc
 
   return {
     lista,
-    /** aturdir a los que estén enfrente del jugador (botón X: ají en los ojos) */
-    aturdir(j) {
-      let n = 0;
-      const frente = new THREE.Vector3(-Math.sin(j.yaw), 0, -Math.cos(j.yaw));
-      for (const p of lista) {
-        const v = p.pos.clone().sub(j.pos);
-        const d = v.length();
-        if (d < 6 && v.normalize().dot(frente) > 0.5) {
-          p.aturdido = 3.5;
-          p.estado = "busca";
-          p.embestida = 0;
-          n++;
-        }
-      }
-      return n;
+    /** refuerzos (los manda El Doctor) */
+    agregar(tipo, pos, objetivo) {
+      const p = crearUno(tipo, pos);
+      if (objetivo) { p.estado = "persigue"; p.objetivo = objetivo; p.ultimoVisto = objetivo.pos.clone(); }
+      return p;
     },
-
     /**
      * @param jugadores lista de jugadores FP vivos (no atrapados)
      * @returns {Array} capturas [{p, j}]

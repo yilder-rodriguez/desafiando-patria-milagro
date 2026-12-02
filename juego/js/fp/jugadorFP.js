@@ -7,6 +7,7 @@
    ===================================================================== */
 import * as THREE from "three";
 import { crearJugador, mat } from "../mundo/personajes.js";
+import { compactar } from "../mundo/humanoide.js";
 import { chocaCon } from "../mundo/bogota.js";
 import { AJUSTES } from "../ajustes.js";
 
@@ -22,7 +23,7 @@ const SENS_X = 0.0026;
 const SENS_Y = 0.0022;
 
 export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
-  const camara = new THREE.PerspectiveCamera(72, 1, 0.05, 700);
+  const camara = new THREE.PerspectiveCamera(72, 1, 0.05, Math.max(120, mundo.lejos || 700));
   camara.rotation.order = "YXZ";
   // capas: 0 = mundo, 1+i = cuerpo del jugador i (los otros sí lo ven), 10+i = brazos (solo él)
   camara.layers.enable(0);
@@ -32,6 +33,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
 
   /* ---------- cuerpo que ven los demás ---------- */
   const modelo = crearJugador(color);
+  compactar(modelo.grupo);
   modelo.grupo.traverse((o) => o.layers.set(1 + indice));
   scene.add(modelo.grupo);
 
@@ -65,6 +67,19 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
   const vidrioLinterna = new THREE.Mesh(new THREE.CircleGeometry(0.026, 12), new THREE.MeshBasicMaterial({ color: 0x333333 }));
   vidrioLinterna.position.set(0, 0.06, -0.471);
   if (noche) brazoD.add(linternaModelo, vidrioLinterna);     // de día no carga linterna
+  // lata de ESPUMA DE CARNAVAL en la otra mano (para dispararle a los perseguidores)
+  const lata = new THREE.Group();
+  const cuerpoLata = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 14), mat("#e23b4e", { metalness: 0.5, roughness: 0.3 }));
+  const franjaLata = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.06, 14), mat("#ffd23f", { metalness: 0.4 }));
+  const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.04, 10), mat("#f4f4f4"));
+  tapa.position.y = 0.12;
+  const boquilla = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.04), mat("#1a1a1a"));
+  boquilla.position.set(0, 0.135, 0.02);
+  lata.add(cuerpoLata, franjaLata, tapa, boquilla);
+  lata.rotation.x = -Math.PI / 2 + 0.25;
+  lata.position.set(-0.02, 0.05, -0.36);
+  lata.scale.setScalar(0.62);
+  brazoI.add(lata);
   brazos.traverse((o) => o.layers.set(10 + indice));
   camara.add(brazos);
 
@@ -97,6 +112,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
     congelado: false,      // durante el susto / reaparición
     quieto: false,         // puede mirar pero no moverse (cuenta regresiva)
     mirarHacia: null,      // Vector3: la cámara se voltea a ver algo (susto)
+    retroceso: 0,          // empujoncito del brazo al disparar espuma
 
     colocar(p, yaw = 0) {
       this.pos.copy(p);
@@ -243,7 +259,8 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche }) {
       /* --- brazos: se balancean al caminar, suben al correr --- */
       brazos.visible = !this.mirandoAtras;
       const swing = Math.sin(this.fase) * 0.06 * intensidad;
-      brazoI.position.set(-0.2 + swing * 0.3, -0.24 - Math.abs(swing) * 0.4 + (this.corriendo ? 0.03 : 0), -0.12 + swing);
+      this.retroceso = Math.max(0, this.retroceso - dt * 6);
+      brazoI.position.set(-0.2 + swing * 0.3, -0.24 - Math.abs(swing) * 0.4 + (this.corriendo ? 0.03 : 0), -0.12 + swing + this.retroceso * 0.06);
       brazoD.position.set(0.2 + swing * 0.3, -0.24 - Math.abs(swing) * 0.4 + (this.corriendo ? 0.03 : 0), -0.12 - swing);
       brazoI.rotation.x = 0.12 + (this.corriendo ? Math.sin(this.fase) * 0.35 : 0) + (this.enSuelo ? 0 : 0.5);
       brazoD.rotation.x = 0.12 - (this.corriendo ? Math.sin(this.fase) * 0.35 : 0) + (this.enSuelo ? 0 : 0.5);

@@ -11,6 +11,16 @@ $("#sala").value = (q.get("sala") || "").toUpperCase();
 try { $("#nombre").value = localStorage.getItem("nombreJugador") || ""; } catch { /* */ }
 
 let ws = null;
+let datosConexion = null;
+let intentos = 0;
+const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const esAndroid = /Android/i.test(navigator.userAgent);
+const instalada = window.matchMedia?.("(display-mode: fullscreen)").matches || window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone;
+$("#tipIos").hidden = !esIOS || instalada;
+$("#tipAndroid").hidden = !esAndroid || instalada;
+// iOS: que no haga zoom con dos dedos ni con doble toque
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault());
+document.addEventListener("dblclick", (e) => e.preventDefault());
 const estado = { lx: 0, ly: 0, rx: 0, ry: 0 };
 const presionados = new Set();
 let ultimo = "";
@@ -34,6 +44,7 @@ function volverAUnirse(msg) {
 }
 
 function conectar(sala, nombre) {
+  datosConexion = { sala, nombre };
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/ws/control/${sala}?nombre=${encodeURIComponent(nombre)}`);
   ws.onmessage = (e) => {
@@ -41,6 +52,8 @@ function conectar(sala, nombre) {
     try { d = JSON.parse(e.data); } catch { return; }
     if (d.tipo === "error") volverAUnirse(d.mensaje);
     if (d.tipo === "bienvenido") {
+      intentos = 0;
+      $("#reconectando").classList.add("oculto");
       document.documentElement.style.setProperty("--color", d.color);
       $("#miNombre").textContent = d.nombre;
       $("#unirse").classList.add("oculto");
@@ -61,7 +74,15 @@ function conectar(sala, nombre) {
     }
     if (d.tipo === "fin") volverAUnirse(d.motivo);
   };
-  ws.onclose = () => { if (!$("#control").classList.contains("oculto")) volverAUnirse("Se perdió la conexión. Vuelve a unirte."); };
+  ws.onclose = () => {
+    if ($("#control").classList.contains("oculto")) return;
+    // se cayó la conexión (bloqueaste el celular, cambiaste de app, el WiFi…): reintenta solo
+    if (intentos < 8 && datosConexion) {
+      intentos++;
+      $("#reconectando").classList.remove("oculto");
+      setTimeout(() => conectar(datosConexion.sala, datosConexion.nombre), 1200);
+    } else volverAUnirse("Se perdió la conexión. Vuelve a unirte.");
+  };
 }
 const enviar = (d) => ws?.readyState === 1 && ws.send(JSON.stringify(d));
 
@@ -225,7 +246,22 @@ setInterval(() => {
 }, 25);
 
 /* ---------------- extras ---------------- */
-function vibrar(p) { if (!aj.vibrar) return; try { navigator.vibrate?.(p); } catch { /* */ } }
+function vibrar(p) {
+  if (!aj.vibrar) return;
+  if (navigator.vibrate) { try { navigator.vibrate(p); } catch { /* */ } return; }
+  // iPhone no tiene vibración web: destello de color en el borde
+  const ms = Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : p;
+  if (ms < 40) return;
+  const d = $("#destello");
+  d.classList.add("ver");
+  setTimeout(() => d.classList.remove("ver"), Math.min(400, ms));
+}
+// al volver a la app (desbloqueaste el celular), reconecta si hace falta y pide pantalla encendida
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  try { navigator.wakeLock?.request("screen"); } catch { /* */ }
+  if (datosConexion && ws?.readyState > 1 && !$("#control").classList.contains("oculto")) { intentos = 0; conectar(datosConexion.sala, datosConexion.nombre); }
+});
 async function pantallaCompleta() {
   try { await document.documentElement.requestFullscreen?.(); } catch { /* */ }
   try { await screen.orientation?.lock?.("landscape"); } catch { /* */ }

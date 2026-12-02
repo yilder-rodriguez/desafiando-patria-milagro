@@ -7,6 +7,11 @@
   <meta name="theme-color" content="#101014" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Control PM" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icono-192.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,6 +31,8 @@
     </form>
     <p id="error" class="error"></p>
     <p class="nota">Gira el celular de lado ↻ · sube el brillo · activa la vibración</p>
+    <p id="tipIos" class="nota tip-ios" hidden>🍎 En iPhone: toca <b>Compartir ⬆️</b> → <b>Agregar a pantalla de inicio</b> y abre el control desde ese ícono: queda en pantalla completa, sin barras.</p>
+    <p id="tipAndroid" class="nota" hidden>🤖 En Android: el control se pone en pantalla completa solo. Si quieres un ícono, menú ⋮ → <b>Agregar a pantalla principal</b>.</p>
   </section>
 
   <!-- ======== Control tipo Xbox (estilo juegos de disparos en celular) ======== -->
@@ -67,7 +74,7 @@
 
     <div class="abxy">
       <button class="cara y" data-b="y">Y<small>Atrás</small></button>
-      <button class="cara x" data-b="x">X<small>Ají</small></button>
+      <button class="cara x" data-b="x">X<small>Espuma</small></button>
       <button class="cara b" data-b="b">B<small>Agachar</small></button>
       <button class="cara a" data-b="a">A<small>Saltar</small></button>
     </div>
@@ -95,6 +102,8 @@
       <button id="btnEmpezar" class="boton" type="button">▶ ¡EMPEZAR!</button>
       <small>Izquierda: moverte (a fondo arriba = correr) · Derecha: arrastra para mirar · ⚙️ para la sensibilidad</small>
     </div>
+    <div id="destello" class="destello"></div>
+    <div id="reconectando" class="reconectando oculto">📶 Reconectando…</div>
     <div id="fuera" class="fuera oculto">😵 ¡Te atraparon! Espera la próxima ronda</div>
   </section>
 

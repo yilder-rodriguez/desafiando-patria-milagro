@@ -90,10 +90,11 @@ export function crearHud() {
         p.energia.parentElement.classList.toggle("oculta", d.energia == null);
       });
       poner(v, "agotado", Boolean(d.agotado), (x) => p.energia.parentElement.classList.toggle("agotado", x));
-      poner(v, "aji", d.aji ?? null, (x) => {
+      poner(v, "espuma", d.espuma ?? null, (x) => {
         p.aji.hidden = x === null;
-        p.aji.textContent = x === 0 ? "🌶️ Ají listo (X)" : `🌶️ ${x}s`;
-        p.aji.classList.toggle("listo", x === 0);
+        p.aji.textContent = `🫧 Espuma ${x}/${d.espumaMax} (X)`;
+        p.aji.classList.toggle("listo", x > 0);
+        p.aji.classList.toggle("vacia", x === 0);
       });
       poner(v, "linterna", Boolean(d.linterna), (x) => p.linterna.classList.toggle("on", x));
       poner(v, "atras", Boolean(d.atras), (x) => p.atras.classList.toggle("ver", x));
@@ -136,13 +137,6 @@ export function crearHud() {
       el.classList.remove("ver");
       void el.offsetWidth;
       el.classList.add("ver");
-    },
-
-    progreso(frac, texto) {
-      $("#progreso").hidden = frac === null;
-      if (frac === null) return;
-      $("#progresoBarra").style.transform = `scaleX(${frac})`;
-      $("#progresoTexto").textContent = texto;
     },
 
     cuenta(texto) {

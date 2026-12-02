@@ -11,23 +11,23 @@
 export const NIVELES_ESCAPE = [
   {
     barrio: "La Candelaria",
-    frase: "Recojan las arepas y lleguen a la estación de TransMilenio. ¡Ojo con el agente y el perro!",
+    frase: "Recojan las arepas y lleguen a TransMilenio. ¡Los tombos patrullan! Con X les tiran espuma de carnaval.",
     estilo: "candelaria", hora: "tarde",
-    tipos: ["agente", "perro"], arepas: 8, dificultad: 0,
+    tipos: ["policia", "agente", "perro"], arepas: 8, dificultad: 0,
     musica: "cumbia",
   },
   {
     barrio: "Chapinero bajo la lluvia",
     frase: "Llueve en Bogotá (raro, ¿no?). El cobrador del gota a gota anda en moto…",
     estilo: "ladrillo", hora: "lluvia",
-    tipos: ["agente", "moto", "perro", "agente"], arepas: 10, dificultad: 1,
+    tipos: ["policia", "moto", "perro", "policia"], arepas: 10, dificultad: 1,
     musica: "salsa",
   },
   {
     barrio: "El Centro · ¡se soltaron los toros!",
     frase: "Dos toros sueltos por la Séptima. Cuando embisten van en línea recta: ¡esquívenlos!",
     estilo: "centro", hora: "atardecer",
-    tipos: ["toro", "toro", "agente", "perro"], arepas: 10, dificultad: 1.5,
+    tipos: ["toro", "toro", "policia", "agente"], arepas: 10, dificultad: 1.5,
     musica: "porro",
   },
   {

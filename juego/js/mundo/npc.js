@@ -26,21 +26,24 @@ export function crearTranseuntes({ scene, mundo, cantidad = 80, lluvia = false, 
   const total = cantidad + mundo.vendedores.length;
 
   // partes del cuerpo (cada una es UN InstancedMesh para todas las personas)
-  const matBase = () => new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true });
+  const matBase = () => new THREE.MeshStandardMaterial({ roughness: 0.75 });
   const parte = (geo) => {
     const m = new THREE.InstancedMesh(geo, matBase(), total);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.castShadow = true;
     m.frustumCulled = false;
     scene.add(m);
     return m;
   };
-  const piernaGeo = new THREE.BoxGeometry(0.15, 0.82, 0.17).translate(0, -0.41, 0);    // pivote en la cadera
-  const brazoGeo = new THREE.BoxGeometry(0.11, 0.62, 0.13).translate(0, -0.31, 0);     // pivote en el hombro
+  // formas redondeadas (cápsulas y esferas) para que se vean como personas
+  const piernaGeo = new THREE.CapsuleGeometry(0.075, 0.68, 2, 6).translate(0, -0.42, 0);    // pivote en la cadera
+  const brazoGeo = new THREE.CapsuleGeometry(0.052, 0.48, 2, 6).translate(0, -0.29, 0);     // pivote en el hombro
+  const torsoGeo = new THREE.CapsuleGeometry(0.17, 0.3, 3, 8).scale(1.22, 1, 0.76);
+  const cabezaGeo = new THREE.SphereGeometry(0.115, 10, 8).scale(0.95, 1.12, 1);
+  const peloGeo = new THREE.SphereGeometry(0.122, 10, 5, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(0.98, 1.15, 1.02);
   const P = {
-    torso: parte(new THREE.BoxGeometry(0.44, 0.62, 0.26)),
-    cabeza: parte(new THREE.BoxGeometry(0.24, 0.27, 0.25)),
-    pelo: parte(new THREE.BoxGeometry(0.26, 0.1, 0.27)),
+    torso: parte(torsoGeo),
+    cabeza: parte(cabezaGeo),
+    pelo: parte(peloGeo),
     piernaI: parte(piernaGeo),
     piernaD: parte(piernaGeo),
     brazoI: parte(brazoGeo),
@@ -88,6 +91,8 @@ export function crearTranseuntes({ scene, mundo, cantidad = 80, lluvia = false, 
     P.sombrilla.setColorAt(i, color.set(pick(["#1a1a1a", "#e23b4e", "#2f80ed", "#ffd23f", "#2fbf6b"])));
   }
   for (const m of Object.values(P)) m.instanceColor.needsUpdate = true;
+  // solo el cuerpo y las piernas hacen sombra (se ve igual y es más liviano)
+  P.torso.castShadow = P.piernaI.castShadow = P.piernaD.castShadow = true;
 
   /** posición sobre el perímetro del andén de una manzana */
   function enRuta(g) {
@@ -206,24 +211,24 @@ export function crearTranseuntes({ scene, mundo, cantidad = 80, lluvia = false, 
         o.updateMatrix();
         base.copy(o.matrix);
         const y = rebote;
-        poner(P.piernaI, i, -0.11, 0.82 + y, 0, paso);
-        poner(P.piernaD, i, 0.11, 0.82 + y, 0, -paso);
-        poner(P.torso, i, 0, 1.13 + y, 0, v > 2 ? 0.25 : 0);
-        poner(P.cabeza, i, 0, 1.6 + y, v > 2 ? 0.1 : 0, g.estado === "celular" ? 0.45 : 0);
-        poner(P.pelo, i, 0, 1.77 + y, v > 2 ? 0.08 : 0);
+        poner(P.piernaI, i, -0.1, 0.92 + y, 0, paso);
+        poner(P.piernaD, i, 0.1, 0.92 + y, 0, -paso);
+        poner(P.torso, i, 0, 1.22 + y, 0, v > 2 ? 0.2 : 0);
+        poner(P.cabeza, i, 0, 1.68 + y, v > 2 ? 0.08 : g.estado === "celular" ? 0.04 : 0, g.estado === "celular" ? 0.45 : 0);
+        poner(P.pelo, i, 0, 1.69 + y, v > 2 ? 0.07 : g.estado === "celular" ? 0.03 : 0, g.estado === "celular" ? 0.45 : 0);
         if (g.miedo > 0) {
           // brazos arriba del susto
-          poner(P.brazoI, i, -0.28, 1.42 + y, 0, Math.PI + Math.sin(t * 20 + i) * 0.3, 0.3);
-          poner(P.brazoD, i, 0.28, 1.42 + y, 0, Math.PI + Math.cos(t * 20 + i) * 0.3, -0.3);
+          poner(P.brazoI, i, -0.25, 1.47 + y, 0, Math.PI + Math.sin(t * 20 + i) * 0.3, 0.3);
+          poner(P.brazoD, i, 0.25, 1.47 + y, 0, Math.PI + Math.cos(t * 20 + i) * 0.3, -0.3);
         } else if (g.vendedor) {
-          poner(P.brazoI, i, -0.28, 1.42, 0, 0, 0.1);
-          poner(P.brazoD, i, 0.28, 1.42, 0, Math.PI * 0.85, -0.4 + Math.sin(t * 3 + i) * 0.4);   // saluda: "¡a la orden!"
+          poner(P.brazoI, i, -0.25, 1.47, 0, 0, 0.1);
+          poner(P.brazoD, i, 0.25, 1.47, 0, Math.PI * 0.85, -0.4 + Math.sin(t * 3 + i) * 0.4);   // saluda: "¡a la orden!"
         } else if (g.estado === "celular") {
-          poner(P.brazoI, i, -0.24, 1.42, 0.05, 1.2, -0.3);
-          poner(P.brazoD, i, 0.24, 1.42, 0.05, 1.2, 0.3);
+          poner(P.brazoI, i, -0.22, 1.47, 0.05, -1.2, -0.3);
+          poner(P.brazoD, i, 0.22, 1.47, 0.05, -1.2, 0.3);
         } else {
-          poner(P.brazoI, i, -0.28, 1.42 + y, 0, -paso * 0.8);
-          poner(P.brazoD, i, 0.28, 1.42 + y, 0, paso * 0.8);
+          poner(P.brazoI, i, -0.25, 1.47 + y, 0, -paso * 0.8);
+          poner(P.brazoD, i, 0.25, 1.47 + y, 0, paso * 0.8);
         }
         if (g.sombrilla && g.miedo <= 0) poner(P.sombrilla, i, 0.2, 2.15, 0.05);
         else {

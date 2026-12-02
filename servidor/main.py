@@ -20,12 +20,28 @@ from pathlib import Path
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
+VERSION = "4.0 · gente, músicos, espuma y El Doctor"
+
 RAIZ = Path(__file__).resolve().parent.parent
 JUEGO = RAIZ / "juego"
 MAX_JUGADORES = 4
 COLORES = ["#ffd23f", "#2f80ed", "#e23b4e", "#2fbf6b"]   # amarillo, azul, rojo, verde (¡como la bandera!)
 
 app = FastAPI(title="Desafiando a la Patria Milagro")
+
+
+@app.middleware("http")
+async def sin_cache_vieja(request: Request, call_next):
+    """El navegador SIEMPRE pregunta si hay versión nueva del código (así al
+    publicar en Render nadie se queda con el juego viejo guardado). El audio sí
+    se guarda un día porque pesa más y casi no cambia."""
+    resp = await call_next(request)
+    ruta = request.url.path
+    if ruta.startswith("/audio/"):
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+    elif not ruta.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 # ----------------------------------------------------------------------------
@@ -89,7 +105,7 @@ def info(request: Request):
 
 @app.get("/api/salud")
 def salud():
-    return {"ok": True}
+    return {"ok": True, "version": VERSION}
 
 
 # ----------------------------------------------------------------------------

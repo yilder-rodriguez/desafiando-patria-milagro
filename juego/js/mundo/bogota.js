@@ -8,6 +8,7 @@
    ===================================================================== */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mat } from "./personajes.js";
 import { crearObstaculo, texturaTexto } from "./objetos.js";
 
@@ -341,11 +342,29 @@ export function crearBogota(scene, cfg) {
   const solido = (x, z, w, d, alto = 20) => solidos.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, alto });
 
   /* ---------- cielo, niebla y luces ---------- */
-  const cielo = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.MeshBasicMaterial({ map: texturaCielo(cfg.hora), side: THREE.BackSide, fog: false, depthWrite: false }));
-  raiz.add(cielo);
+  // FONDO: cielo y cerros orientales viajan con la cámara (así no hay que dibujar a 600 m)
+  const fondo = new THREE.Group();
+  const cielo = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.MeshBasicMaterial({ map: texturaCielo(cfg.hora), side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false }));
+  cielo.renderOrder = -10;
+  fondo.add(cielo);
+  raiz.add(fondo);
+  scene.onBeforeRender = (r, s, cam) => {
+    fondo.position.set(cam.position.x, 0, cam.position.z);
+    fondo.updateMatrixWorld(true);
+  };
   const colorNiebla = { tarde: 0xc9cfd6, lluvia: 0x8b95a2, noche: 0x0b0d1a, atardecer: 0xc98a8a }[cfg.hora];
   scene.fog = new THREE.Fog(colorNiebla, noche ? 8 : 25, noche ? 75 : cfg.hora === "lluvia" ? 110 : 190);
   scene.background = new THREE.Color(colorNiebla);
+
+  // luz ambiente "de verdad" (reflejos suaves en carros, vidrios y caras)
+  let entorno = null;
+  if (cfg.renderer) {
+    const pmrem = new THREE.PMREMGenerator(cfg.renderer);
+    entorno = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    scene.environment = entorno;
+    scene.environmentIntensity = noche ? 0.12 : cfg.hora === "lluvia" ? 0.35 : 0.5;
+  }
 
   const sol = new THREE.DirectionalLight(noche ? 0x6a7aff : cfg.hora === "atardecer" ? 0xffa070 : 0xfff0dc, noche ? 0.35 : cfg.hora === "lluvia" ? 0.9 : 2.2);
   sol.position.set(-40, 60, 25);
@@ -521,36 +540,25 @@ export function crearBogota(scene, cfg) {
       }
     }
   }
-  for (const m of materiales) {
-    if (!m.geos.length) continue;
-    const malla = new THREE.Mesh(mergeGeometries(m.geos), m.m);
-    malla.castShadow = malla.receiveShadow = true;
-    raiz.add(malla);
-  }
-  if (techos.length) {
-    const t = new THREE.Mesh(mergeGeometries(techos), matTecho);
-    t.castShadow = true;
-    raiz.add(t);
-  }
-  if (techosGris.length) raiz.add(new THREE.Mesh(mergeGeometries(techosGris), matTechoGris));
+  // todo se une en TROZOS de 2×2 manzanas: así la tarjeta de video no dibuja
+  // lo que no se ve (ni para la cámara ni para la sombra)
+  for (const m of materiales) porTrozos(raiz, m.geos, m.m, { sombra: true, recibe: true });
+  porTrozos(raiz, techos, matTecho, { sombra: true });
+  porTrozos(raiz, techosGris, matTechoGris);
   const mAnden = new THREE.Mesh(mergeGeometries(andenes), new THREE.MeshStandardMaterial({ map: (() => { const t = texturaAnden(); t.repeat.set(6, 6); return t; })(), roughness: 0.9 }));
   mAnden.receiveShadow = true;
   raiz.add(mAnden);
   raiz.add(new THREE.Mesh(mergeGeometries(sardineles), mat(cfg.estilo === "candelaria" ? "#bdb6a8" : "#d8d4cc")));
   if (geoLetreros.length) {
     const tex = texturaLetreros();
-    raiz.add(new THREE.Mesh(mergeGeometries(geoLetreros), new THREE.MeshStandardMaterial({
+    porTrozos(raiz, geoLetreros, new THREE.MeshStandardMaterial({
       map: tex, roughness: 0.6, ...(noche ? { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.85 } : {}),
-    })));
+    }));
   }
-  if (geoToldos.length) raiz.add(Object.assign(new THREE.Mesh(mergeGeometries(geoToldos), new THREE.MeshStandardMaterial({ map: texturaToldos(), roughness: 0.8, side: THREE.DoubleSide })), { castShadow: true }));
-  if (geoGrafitis.length) raiz.add(new THREE.Mesh(mergeGeometries(geoGrafitis), new THREE.MeshStandardMaterial({ map: texturaGrafitis(), roughness: 0.9, transparent: true, alphaTest: 0.05 })));
-  if (geoTroncos.length) {
-    raiz.add(new THREE.Mesh(mergeGeometries(geoTroncos), mat("#5a3a22")));
-    const copas = new THREE.Mesh(mergeGeometries(geoCopas), mat(cfg.hora === "atardecer" ? "#4a6a2a" : "#3a7a35", { flatShading: true }));
-    copas.castShadow = true;
-    raiz.add(copas);
-  }
+  porTrozos(raiz, geoToldos, new THREE.MeshStandardMaterial({ map: texturaToldos(), roughness: 0.8, side: THREE.DoubleSide }), { sombra: true });
+  porTrozos(raiz, geoGrafitis, new THREE.MeshStandardMaterial({ map: texturaGrafitis(), roughness: 0.9, transparent: true, alphaTest: 0.05 }));
+  porTrozos(raiz, geoTroncos, mat("#5a3a22"));
+  porTrozos(raiz, geoCopas, mat(cfg.hora === "atardecer" ? "#4a6a2a" : "#3a7a35", { flatShading: true }), { sombra: true });
 
   /* ---------- lugares especiales ---------- */
   let torre = null;
@@ -582,8 +590,8 @@ export function crearBogota(scene, cfg) {
       }
     }
   }
-  raiz.add(new THREE.Mesh(mergeGeometries(geoPoste), mat("#3a3a40")));
-  raiz.add(new THREE.Mesh(mergeGeometries(geoBombillo), new THREE.MeshBasicMaterial({ color: noche ? 0xffd38a : 0xd8d8d0 })));
+  porTrozos(raiz, geoPoste, mat("#3a3a40"));
+  porTrozos(raiz, geoBombillo, new THREE.MeshBasicMaterial({ color: noche ? 0xffd38a : 0xd8d8d0 }));
 
   // cables entre postes (el enredo de cables bogotano)
   const ptsCables = [];
@@ -671,12 +679,29 @@ export function crearBogota(scene, cfg) {
   solido(-LIMITE - 1, 0, 2, LIMITE * 2 + 4);
   solido(LIMITE + 1, 0, 2, LIMITE * 2 + 4);
 
-  // Cerros orientales con Monserrate (siempre al oriente, -z)
+  // Cerros orientales con Monserrate (siempre al oriente, -z): dos cordilleras
+  // recortadas contra el cielo, la de atrás más clarita (por la distancia)
   const cerros = new THREE.Group();
-  for (let i = 0; i < 9; i++) {
-    const c = new THREE.Mesh(new THREE.ConeGeometry(70 + Math.random() * 40, 120 + Math.random() * 80, 7), mat(noche ? "#0c1410" : "#2f4a35", { fog: false }));
-    c.position.set(-260 + i * 65, 0, -330 - Math.random() * 60);
-    cerros.add(c);
+  const verde = new THREE.Color(noche ? "#0d1712" : "#2f5a38");
+  const neblina = new THREE.Color(colorNiebla);
+  for (const [capa, z, alto, mezcla] of [[0, -400, 210, 0.55], [1, -340, 150, 0.3]]) {
+    const W = 760;
+    const seg = 90;
+    const g = new THREE.PlaneGeometry(W, 1, seg, 1);
+    const pos = g.attributes.position;
+    for (let k = 0; k <= seg; k++) {
+      const x = -W / 2 + (k / seg) * W;
+      // perfil de montaña: varias ondas + picos; Monserrate (x≈20) es el más alto
+      let y = alto * (0.55 + 0.18 * Math.sin(x * 0.012 + capa * 2) + 0.12 * Math.sin(x * 0.031 + 1 + capa) + 0.06 * Math.sin(x * 0.09));
+      if (capa === 1) y += 70 * Math.exp(-((x - 20) ** 2) / 1800);
+      pos.setY(k, y);              // fila de arriba
+      pos.setY(k + seg + 1, -20);  // fila de abajo
+    }
+    g.computeVertexNormals();
+    const col = verde.clone().lerp(neblina, mezcla);
+    const malla = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, fog: false, side: THREE.DoubleSide }));
+    malla.position.z = z;
+    cerros.add(malla);
   }
   const monserrate = new THREE.Group();
   monserrate.add(new THREE.Mesh(new THREE.BoxGeometry(14, 8, 9), new THREE.MeshBasicMaterial({ color: noche ? 0xfff2cc : 0xf4f4f4, fog: false })));
@@ -685,12 +710,13 @@ export function crearBogota(scene, cfg) {
     torre.position.set(x, 6, 4);
     monserrate.add(torre);
   }
-  monserrate.position.set(20, 175, -350);
+  // el santuario arriba del pico
+  const picoY = 150 * (0.55 + 0.18 * Math.sin(20 * 0.012 + 2) + 0.12 * Math.sin(20 * 0.031 + 2) + 0.06 * Math.sin(20 * 0.09)) + 70;
+  monserrate.position.set(20, picoY + 2, -338);
   cerros.add(monserrate);
-  const cerroM = new THREE.Mesh(new THREE.ConeGeometry(95, 180, 7), mat(noche ? "#0f1813" : "#355a3c", { fog: false }));
-  cerroM.position.set(20, 85, -352);
-  cerros.add(cerroM);
-  estaticos.add(cerros);
+  const cerrosListos = hornear(cerros);
+  cerrosListos.scale.setScalar(0.55);         // a 190 m en vez de 350 m (se ven igual de grandes)
+  fondo.add(cerrosListos);
   raiz.add(hornear(estaticos));
 
   /* ---------- la estación de TransMilenio (la salida) ---------- */
@@ -731,6 +757,7 @@ export function crearBogota(scene, cfg) {
 
   return {
     sol,
+    lejos: Math.max(235, scene.fog.far + 30),   // más allá no se ve nada: la cámara no dibuja
     solidos,
     dinamicos: [],               // carros en movimiento (los llena el tráfico)
     rutasAnden,
@@ -771,10 +798,36 @@ export function crearBogota(scene, cfg) {
     },
     destruir() {
       scene.remove(raiz);
+      scene.onBeforeRender = () => {};
+      if (entorno) { scene.environment = null; entorno.dispose(); }
       if (lluvia) scene.remove(lluvia);
       raiz.traverse((o) => o.geometry?.dispose());
     },
   };
+}
+
+/** une geometrías por trozos del mapa (cada trozo se puede recortar si no se ve) */
+const TROZO = 102;
+function porTrozos(raiz, geos, material, { sombra = false, recibe = false } = {}) {
+  if (!geos.length) return;
+  const cubetas = new Map();
+  const c = new THREE.Vector3();
+  for (const g of geos) {
+    g.computeBoundingBox();
+    g.boundingBox.getCenter(c);
+    const k = `${Math.floor(c.x / TROZO)},${Math.floor(c.z / TROZO)}`;
+    if (!cubetas.has(k)) cubetas.set(k, []);
+    cubetas.get(k).push(g);
+  }
+  for (const lista of cubetas.values()) {
+    // todas deben tener los mismos atributos e índices para unirse
+    const iguales = lista.map((g) => (g.index ? g.toNonIndexed() : g));
+    const m = new THREE.Mesh(mergeGeometries(iguales), material);
+    m.castShadow = sombra;
+    m.receiveShadow = recibe;
+    m.geometry.computeBoundingSphere();
+    raiz.add(m);
+  }
 }
 
 /** une todas las mallas de un grupo en una sola por material (muchas menos llamadas de dibujo) */

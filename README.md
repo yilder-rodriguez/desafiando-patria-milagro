@@ -36,7 +36,7 @@ Estás **dentro** de una Bogotá en 3D de **64 manzanas** (~280 m de lado), divi
 Por todo el barrio hay **tiendas con letreros y toldos de rayas** ("Tienda Doña Rosa", "Corrientazo $12.000", "Tinto $1.500"…), grafitis, cables enredados en los postes, la Plaza con su catedral, un parque con fuente y Monserrate en los cerros. El cielo tiene nubes, y de noche estrellas, luna y ventanas prendidas.
 
 ### 🚶 La ciudad está viva
-- **Gente caminando** por los andenes (más de 100 de día). Se paran a mirar el celular y, si ven a un perseguidor, **salen corriendo con las manos arriba gritando**. Con lluvia sacan la sombrilla. Puedes empujarlos al pasar.
+- **Gente caminando** por los andenes, con cuerpos redondeados (cuello, codos, rodillas, nariz, orejas, pelo) (más de 100 de día). Se paran a mirar el celular y, si ven a un perseguidor, **salen corriendo con las manos arriba gritando**. Con lluvia sacan la sombrilla. Puedes empujarlos al pasar.
 - **Vendedores** junto a sus carretas, saludando.
 - **Tráfico de verdad:** taxis, carros, busetas y chivas que voltean en las esquinas, **frenan si te les atraviesas y te pitan**. Si te alcanzan a rozar te mandan lejos y te quitan energía.
 
@@ -52,14 +52,25 @@ Párate en su **aro morado** y oprime **X**: "toca una" y **todos los perseguido
 
 <div align="center"><img src="docs/capturas/musicos.jpg" width="90%" alt="Los músicos de la calle" /></div>
 
+### 🫧 Espuma de carnaval contra los tombos
+Llevas una **lata de espuma de carnaval** (como en el Carnaval de Barranquilla). Con **X** les disparas a los perseguidores: cada espumazo los frena, y **tres seguidos los dejan ciegos** un buen rato. La lata tiene 12 chorros y se recarga sola. No le hace daño a nadie: solo quedan espumados. 🫧
+
+### 🕴️ El Doctor
+De vez en cuando aparece **El Doctor**, el jefe de la Patria Milagro (personaje inventado), con traje, corbata roja y gafas oscuras. Llega con reflector y música solemne, te dice cosas como **"¿Creíste que podías contra la Patria Milagro?"** (con voz, si tu navegador la tiene) y **suelta dos policías de refuerzo** detrás de ti.
+
+<div align="center">
+<img src="docs/capturas/espuma.jpg" width="49%" alt="Espumazo a un policía" />
+<img src="docs/capturas/doctor.jpg" width="49%" alt="Llega El Doctor" />
+</div>
+
 ### 🎯 El objetivo
 Recojan entre todos las **arepas** (la flecha y el minimapa te guían) y cuando estén todas se abre la **estación de TransMilenio**: lleguen sin que los atrapen.
 
 | Nivel | Barrio | Hora | Te persigue |
 |:-:|---|---|---|
-| 1 | **La Candelaria** | ☀️ tarde | Agente de tránsito y perro callejero |
-| 2 | **Chapinero** | 🌧️ lluvia | + el cobrador del gota a gota en moto |
-| 3 | **El Centro** | 🌇 atardecer | ¡Dos toros sueltos! (embisten en línea recta) |
+| 1 | **La Candelaria** | ☀️ tarde | Policía, agente de tránsito y perro callejero |
+| 2 | **Chapinero** | 🌧️ lluvia | Dos policías, el cobrador en moto y el perro |
+| 3 | **El Centro** | 🌇 atardecer | ¡Dos toros sueltos!, un policía y el agente |
 | 4 | **La Candelaria de noche** | 🌙 noche | La Llorona (atraviesa paredes), La Patasola, El Mohán |
 | 5 | **El Centro a medianoche** | 🌙 noche | El Sombrerón (aparece detrás de ti) y todos los demás |
 
@@ -85,6 +96,7 @@ Hasta **4 jugadores con pantalla dividida**. Cada uno usa lo que tenga:
   - **Mitad derecha:** **arrastra el dedo para mirar** (como un mouse). Si prefieres, en ⚙️ lo cambias a joystick.
   - **A B X Y**, **LB RB LT RT**, Select y Start. Vibra cuando te atrapan.
   - ⚙️ en el celular: **sensibilidad**, invertir eje, vibración y tamaño de los botones.
+- 🍎 **iPhone** y 🤖 **Android**: funciona en los dos. En iPhone toca **Compartir → Agregar a pantalla de inicio** y abre el control desde ese ícono: queda en pantalla completa. Como el iPhone no deja vibrar desde la web, el borde de la pantalla destella cuando te atrapan. Si bloqueas el celular o se cae el WiFi, el control **se reconecta solo**.
 - 🎮 **Control de Xbox o PlayStation** (USB o Bluetooth): conéctalo al PC y oprime **A** en la sala.
 - ⌨️🖱️ **Teclado y mouse:** tecla `K` en la sala.
 
@@ -94,7 +106,7 @@ Hasta **4 jugadores con pantalla dividida**. Cada uno usa lo que tenga:
 | Mirar | Celular: arrastrar el dedo · Mando: joystick derecho | Mouse |
 | Saltar | **A** / ✕ | `Espacio` |
 | Agacharse / deslizar | **B** / ○ | `C` |
-| Ají (aturde) | **X** / □ | `E` o clic |
+| Disparar espuma · pedir canción a un músico | **X** / □ | `E` o clic |
 | Mirar atrás | **Y** / △ | `Q` o clic derecho |
 | Correr | **RT** / R2 · celular: joystick a fondo arriba | `Shift` |
 | Linterna | **LT** / L2 | `F` |
@@ -105,6 +117,12 @@ Hasta **4 jugadores con pantalla dividida**. Cada uno usa lo que tenga:
 <img src="docs/capturas/sala-qr.jpg" width="60%" alt="Sala con el QR" />
 <img src="docs/capturas/control-celular.jpg" width="36%" alt="Control en el celular" />
 </div>
+
+### ⚡ Rendimiento
+- La ciudad se dibuja **por trozos**: lo que queda detrás de ti o en la niebla no se dibuja.
+- **Resolución dinámica**: si tu PC no da, baja un poquito la resolución sola en vez de trabarse, y la vuelve a subir cuando puede.
+- Los personajes se "compactan" (cada uno se dibuja en pocos pasos) y la gente de la calle es una sola malla para todos.
+- El servidor le dice al navegador que **siempre** revise si hay versión nueva: abajo a la izquierda ves la versión (ej. `v4.0`), así sabes si Render ya tiene lo último.
 
 ### ⚙️ Ajustes (en la sala y en la pausa)
 Sensibilidad del mouse, sensibilidad del mando/celular, campo de visión, volumen de la música, invertir eje vertical y **gráficos Baja / Media / Alta** (si el PC es lento, ponlo en Baja). Se guardan en el navegador.
@@ -148,6 +166,8 @@ El script crea el entorno de Python, instala lo necesario, prende el servidor y 
 3. Render lee el archivo `render.yaml` y lo publica solo, en el plan **gratis**.
 4. Te da un link tipo `https://desafiando-patria-milagro.onrender.com`. Ahí el QR funciona **desde cualquier red** (datos móviles incluidos).
 
+> 🔄 **¿Render muestra una versión vieja?** En el panel de Render entra al servicio → **Manual Deploy → Deploy latest commit**. En **Settings → Build & Deploy**, deja **Auto-Deploy: On Commit** para que se actualice solo cada vez que hay cambios en GitHub. Abajo a la izquierda del juego sale la versión publicada.
+
 > ⏳ En el plan gratis, el servidor "se duerme" después de 15 minutos sin uso. La primera vez que alguien entra tarda unos 30 a 50 segundos en despertar.
 
 ---
@@ -179,13 +199,15 @@ juego/
     ├── entrada.js            ← control tipo Xbox: celular, mando real o teclado+mouse
     ├── fp/jugadorFP.js       ← primera persona: correr, saltar, agacharse, linterna
     ├── fp/ia.js              ← IA de los perseguidores (A*, vista, oído, embestida…)
+    ├── fp/espuma.js          ← la pistola de espuma de carnaval
     ├── ajustes.js            ← sensibilidad, FOV, gráficos (se guardan)
     ├── modos/escape.js       ← Escape en Bogotá
     └── mundo/
         ├── bogota.js         ← la ciudad: zonas, tiendas, plaza, iglesia, torre, estación, lluvia
         ├── npc.js            ← gente en los andenes, vendedores y tráfico
         ├── musicos.js        ← los 5 músicos de la calle (y el baile de los perseguidores)
-        ├── personajes.js     ← jugador + 8 perseguidores en 3D
+        ├── humanoide.js      ← cuerpo humano redondeado (lo usan jugador, policías, músicos, El Doctor)
+        ├── personajes.js     ← jugador, policía, agente, El Doctor, toro y leyendas
         ├── objetos.js        ← busetas, chivas, huecos, arepas, tinto…
         └── niveles.js        ← barrios, horas y quién persigue
 ```

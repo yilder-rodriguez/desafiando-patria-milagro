@@ -33,7 +33,7 @@
   <section id="sala" class="pantalla sala oculto">
     <div class="sala__columna">
       <h2 class="sala__titulo">1 · ¿Por qué barrio arrancan?</h2>
-      <p class="sala__intro">🏙️ <b>Escape en Bogotá</b> · primera persona, mapa libre. Recojan las arepas entre todos y lleguen a la estación de TransMilenio sin que los atrapen. Ojo con la gente y los carros en la calle. 🎶 Si encuentras a un <b>músico de la calle</b> (aro morado), oprime X a su lado: toca una y los perseguidores se ponen a bailar.</p>
+      <p class="sala__intro">🏙️ <b>Escape en Bogotá</b> · primera persona, mapa libre. Recojan las arepas entre todos y lleguen a la estación de TransMilenio sin que los atrapen. Ojo con la gente y los carros en la calle. 🫧 Con <b>X</b> les disparas <b>espuma de carnaval</b> a los tombos y los dejas ciegos. 🎶 Junto a un <b>músico de la calle</b> (aro morado), X le pide una canción y todos se ponen a bailar. 🕴️ Y cuidado: de vez en cuando aparece <b>El Doctor</b> con refuerzos…</p>
       <div id="barrios" class="barrios"></div>
 
       <h2 class="sala__titulo">2 · Jugadores</h2>
@@ -51,7 +51,7 @@
           <tr><td>Correr</td><td>Celular: empuja el joystick a fondo hacia arriba · RT / R2</td><td><kbd>Shift</kbd></td></tr>
           <tr><td>Saltar</td><td><b class="bA">A</b> / ✕</td><td><kbd>Espacio</kbd></td></tr>
           <tr><td>Agacharse / deslizar</td><td><b class="bB">B</b> / ○</td><td><kbd>C</kbd></td></tr>
-          <tr><td>Ají (aturde) · pedir canción a un músico</td><td><b class="bX">X</b> / □</td><td><kbd>E</kbd> o clic</td></tr>
+          <tr><td>Disparar espuma · pedir canción a un músico</td><td><b class="bX">X</b> / □</td><td><kbd>E</kbd> o clic</td></tr>
           <tr><td>Mirar atrás</td><td><b class="bY">Y</b> / △</td><td><kbd>Q</kbd> o clic derecho</td></tr>
           <tr><td>Linterna</td><td>LT / L2</td><td><kbd>F</kbd></td></tr>
           <tr><td>Mapa grande</td><td>Select</td><td><kbd>Tab</kbd></td></tr>
@@ -78,7 +78,6 @@
   <!-- =========================== HUD =========================== -->
   <div id="hud" class="hud oculto">
     <div id="hudVistas" class="hud__vistas"></div>
-    <div id="progreso" class="progreso" hidden><div class="progreso__pista"><div id="progresoBarra" class="progreso__barra"></div></div><span id="progresoTexto"></span></div>
     <p id="tipMouse" class="tip-mouse" hidden>🖱️ Haz clic para mirar con el mouse</p>
     <div id="hudCuenta" class="hud__cuenta"></div>
     <div id="hudNivel" class="hud__nivel"><h2></h2><p></p></div>
@@ -108,6 +107,7 @@
   </section>
 
   <p class="creditos">Personajes ficticios · juego de humor hecho con código</p>
+  <p id="version" class="version"></p>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <script type="importmap">

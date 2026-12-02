@@ -108,6 +108,8 @@ function menu(dt, t) {
    ARRANQUE
    ===================================================================== */
 async function iniciar() {
+  // versión publicada (para saber si Render ya tiene lo último)
+  fetch("/api/salud").then((r) => r.json()).then((d) => { $("#version").textContent = `v${d.version}`; }).catch(() => {});
   vitrina = crearVitrina();
   motor.usar(menu);
   await audio.cargar((v) => {
