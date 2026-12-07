@@ -17,7 +17,7 @@ source venv/bin/activate
 echo "→ Instalando dependencias..."
 pip install -q -r requirements.txt
 
-if [ ! -f juego/audio/cumbia.mp3 ]; then
+if [ ! -f juego/audio/cumbia.mp3 ] && [ ! -f juego/audio/cumbia.wav ]; then
   echo "→ Generando sonidos (necesita numpy y ffmpeg)..."
   pip install -q numpy
   python scripts/generar_sonidos.py

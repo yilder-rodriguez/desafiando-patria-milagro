@@ -9,20 +9,22 @@ import { AJUSTES } from "./ajustes.js";
 export function crearMotor(canvas) {
   const movil = window.innerWidth < 768;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, movil ? 1.2 : 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, movil ? 1.2 : 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;          // la sombra se calcula UNA vez por cuadro, no por cada vista
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.06;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   /** calidad gráfica: baja (rápido), media, alta (sombras suaves y más resolución) */
   let prTope = 1;          // resolución máxima según la calidad elegida
   let prActual = 1;
   function calidad(c) {
-    const base = Math.min(window.devicePixelRatio, movil ? 1.2 : 1.5);
-    prTope = c === "baja" ? Math.min(base, 0.75) : c === "media" ? Math.min(base, 1) : base;
+    const base = window.devicePixelRatio || 1;
+    prTope = c === "baja" ? Math.min(base, 0.75)
+      : c === "media" ? Math.min(base, 1)
+        : Math.min(base, movil ? 1.2 : 1.75);
     prActual = prTope;
     renderer.setPixelRatio(prActual);
     const sombras = c !== "baja";

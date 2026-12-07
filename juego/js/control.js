@@ -142,7 +142,7 @@ function capturar(el, id) {
   try { el.setPointerCapture(id); } catch { /* sin captura también funciona */ }
 }
 
-function joystickFlotante(zonaEl, stickEl, alMover, alSoltar) {
+function joystickFlotante(zonaEl, stickEl, alMover, alSoltar, habilitado = () => true) {
   const nub = stickEl.querySelector(".stick__nub");
   let dedo = null;
   let cx = 0;
@@ -154,7 +154,7 @@ function joystickFlotante(zonaEl, stickEl, alMover, alSoltar) {
     stickEl.style.top = `${y - r.top}px`;
   };
   zonaEl.addEventListener("pointerdown", (e) => {
-    if (dedo !== null) return;
+    if (!habilitado() || dedo !== null) return;
     dedo = e.pointerId;
     capturar(zonaEl, dedo);
     cx = e.clientX;
@@ -242,7 +242,7 @@ joystickFlotante(zonaMirar, $("#stickR"), (x, y) => {
   if (aj.mirar !== "joystick") return;
   estado.rx = Math.max(-1, Math.min(1, x * aj.sens));
   estado.ry = Math.max(-1, Math.min(1, y * aj.sens * (aj.invertir ? -1 : 1)));
-});
+}, undefined, () => aj.mirar === "joystick");
 
 /* ---------------- botones ---------------- */
 document.querySelectorAll("[data-b]").forEach((b) => {

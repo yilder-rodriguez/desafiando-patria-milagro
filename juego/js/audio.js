@@ -71,7 +71,12 @@ export function crearAudio() {
 
   const contexto = () => {
     if (ctx) return;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try { ctx = new AudioContext(); } catch (e) {
+      console.warn("Audio no disponible", e);
+      return;
+    }
     maestro = ctx.createGain();
     maestro.gain.value = 0.85;
     maestro.connect(ctx.destination);
@@ -86,11 +91,25 @@ export function crearAudio() {
     async cargar(progreso = () => {}) {
       contexto();
       const nombres = Object.keys(ARCHIVOS);
+      if (!ctx) {
+        progreso(1);
+        return;
+      }
       let n = 0;
       await Promise.all(nombres.map(async (k) => {
         try {
-          const r = await fetch(ARCHIVOS[k]);
-          buffers[k] = await ctx.decodeAudioData(await r.arrayBuffer());
+          const mp3 = ARCHIVOS[k];
+          let respuesta = await fetch(mp3);
+          if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+          try {
+            buffers[k] = await ctx.decodeAudioData(await respuesta.arrayBuffer());
+          } catch (e) {
+            // El generador deja WAV si ffmpeg no está instalado.
+            const wav = mp3.replace(/\.mp3$/i, ".wav");
+            respuesta = await fetch(wav);
+            if (!respuesta.ok) throw e;
+            buffers[k] = await ctx.decodeAudioData(await respuesta.arrayBuffer());
+          }
         } catch (e) {
           console.warn("audio", k, e);
         }
@@ -99,7 +118,14 @@ export function crearAudio() {
     },
     async desbloquear() {
       contexto();
-      if (ctx.state !== "running") await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 400))]);
+      if (!ctx || ctx.state === "running") return Boolean(ctx);
+      try {
+        await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 800))]);
+      } catch (e) {
+        // Un dispositivo de audio bloqueado no debe impedir iniciar el juego.
+        console.warn("No se pudo activar el audio", e);
+      }
+      return ctx.state === "running";
     },
     musica(nombre, fundido = 1.5) {
       if (!ctx || !buffers[nombre]) return;
@@ -168,10 +194,10 @@ export function crearAudio() {
     },
     /** 1 = música normal, 0.2 = casi apagada (cuando suena un músico cerca) */
     atenuarMusica(f) {
-      if (duck) duck.gain.setTargetAtTime(f, ctx.currentTime, 0.25);
+      if (duck && ctx) duck.gain.setTargetAtTime(f, ctx.currentTime, 0.25);
     },
     volumenMusica(v) {
-      if (busMusica) busMusica.gain.setTargetAtTime(0.55 * v / 0.7, ctx.currentTime, 0.1);
+      if (busMusica && ctx) busMusica.gain.setTargetAtTime(0.55 * v / 0.7, ctx.currentTime, 0.1);
     },
     alternarSilencio() {
       if (!ctx) return false;
