@@ -114,3 +114,156 @@ form .boton { margin-top: 14px; }
 .tip-ios { max-width: 340px; }
 @supports (-webkit-touch-callout: none) { .control { padding-bottom: max(14px, env(safe-area-inset-bottom)); } }
 .info__espuma { font-weight: 800; font-size: .8rem; }
+
+/* Distribución de mando: sticks fijos abajo, ABXY a la derecha y gatillos arriba. */
+.control {
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 18% 78%, rgba(54, 111, 193, .18), transparent 32%),
+    radial-gradient(ellipse at 84% 72%, rgba(226, 59, 78, .12), transparent 30%),
+    linear-gradient(145deg, #171c2b, #0b0e17 72%);
+}
+.control::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 6px;
+  border: 1px solid rgba(255, 255, 255, .11);
+  border-radius: clamp(22px, 5vw, 44px);
+  background: linear-gradient(145deg, rgba(255, 255, 255, .035), transparent 42%, rgba(0, 0, 0, .12));
+  box-shadow: inset 0 1px rgba(255, 255, 255, .045), 0 16px 42px rgba(0, 0, 0, .2);
+  pointer-events: none;
+}
+.zona { z-index: 1; }
+.zona--mover { left: 0; width: 50%; }
+.zona--mirar { right: 0; width: 50%; background: radial-gradient(ellipse at 56% 62%, rgba(255, 255, 255, .035), transparent 54%); }
+.zona__ayuda {
+  bottom: 7%;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 8px #000;
+  opacity: .58;
+}
+.zona--mover .zona__ayuda { left: 36%; }
+.zona--mirar .zona__ayuda { left: 20%; }
+.stick {
+  left: 36%;
+  top: 67%;
+  bottom: auto;
+  width: calc(min(34vmin, 150px) * var(--tam));
+  opacity: .9;
+  border: 1px solid rgba(255, 255, 255, .15);
+  background: radial-gradient(circle at 40% 32%, rgba(67, 75, 94, .9), rgba(20, 24, 35, .94) 70%);
+  box-shadow: inset 0 8px 20px rgba(0, 0, 0, .65), 0 0 0 5px rgba(7, 10, 18, .45), 0 12px 28px rgba(0, 0, 0, .35);
+  transition: opacity .15s, box-shadow .15s;
+}
+.stick.activo { opacity: 1; }
+.stick.corriendo { box-shadow: inset 0 8px 20px rgba(0, 0, 0, .65), 0 0 0 4px #ffd23f, 0 0 26px rgba(255, 210, 63, .6); }
+.stick__nub {
+  width: 47%;
+  background: radial-gradient(circle at 38% 28%, #778198, #3a4355 62%, #222a39);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, .65), inset 0 -5px 0 rgba(0, 0, 0, .28), 0 0 0 2px rgba(255, 255, 255, .14);
+}
+.stick--mirar { left: 20%; top: 67%; bottom: auto; display: none; }
+.zona--mirar.modo-joystick .stick--mirar { display: grid; }
+.correr { left: 36%; top: 46%; font-size: .72rem; color: #ffe276; }
+
+.hombros {
+  position: relative;
+  z-index: 3;
+  min-height: 58px;
+  align-items: center;
+  gap: clamp(6px, 1.5vw, 18px);
+  padding-inline: clamp(4px, 1vw, 14px);
+}
+.hombro { gap: 7px; }
+.gatillo, .bumper {
+  min-width: clamp(54px, 8vw, 74px);
+  min-height: 42px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: linear-gradient(180deg, #394153, #202634);
+  box-shadow: 0 4px 0 #080a10, inset 0 1px rgba(255, 255, 255, .12);
+}
+.gatillo { min-width: clamp(68px, 10vw, 88px); min-height: 50px; }
+.gatillo small, .bumper small { margin-top: 3px; font-size: .53rem; letter-spacing: .02em; }
+.info {
+  position: relative;
+  min-width: 0;
+  min-height: 38px;
+  gap: clamp(4px, .8vw, 9px);
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--color) 68%, transparent);
+  background: rgba(8, 11, 18, .72);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .24), inset 0 1px rgba(255, 255, 255, .07);
+  font-size: clamp(.66rem, 1.5vw, .82rem);
+  backdrop-filter: blur(8px);
+}
+.info__color { flex: 0 0 10px; width: 10px; height: 10px; }
+.info__puntos { white-space: nowrap; }
+.info__espuma { max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68rem; }
+.engranaje { min-width: 28px; min-height: 30px; border-radius: 9px; background: rgba(255, 255, 255, .08); }
+
+.centro {
+  left: 50%;
+  top: 56%;
+  z-index: 3;
+  flex-direction: row;
+  gap: 10px;
+}
+.mini-btn {
+  width: 54px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 13px;
+  background: linear-gradient(180deg, #333b4b, #1b202c);
+  box-shadow: 0 4px 0 #080a10, inset 0 1px rgba(255, 255, 255, .1);
+}
+.mini-btn small { margin-top: 3px; font-size: .48rem; }
+
+.abxy {
+  right: max(4%, env(safe-area-inset-right));
+  bottom: max(7%, env(safe-area-inset-bottom));
+  z-index: 3;
+  width: calc(min(49vmin, 208px) * var(--tam));
+}
+.cara {
+  width: 39%;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: radial-gradient(circle at 38% 28%, #505a6c, #252c39 68%);
+  box-shadow: 0 6px 0 #080a10, inset 0 1px rgba(255, 255, 255, .15), 0 10px 18px rgba(0, 0, 0, .25);
+  font-size: clamp(1rem, 3.4vmin, 1.3rem);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .5);
+}
+.cara.a { color: #58e783; box-shadow: 0 6px 0 #080a10, inset 0 0 0 2px rgba(88, 231, 131, .44), 0 10px 18px rgba(0, 0, 0, .25); }
+.cara.b { color: #ff6576; box-shadow: 0 6px 0 #080a10, inset 0 0 0 2px rgba(255, 101, 118, .44), 0 10px 18px rgba(0, 0, 0, .25); }
+.cara.x { color: #65b9ff; box-shadow: 0 6px 0 #080a10, inset 0 0 0 2px rgba(101, 185, 255, .44), 0 10px 18px rgba(0, 0, 0, .25); }
+.cara.y { color: #ffdc62; box-shadow: 0 6px 0 #080a10, inset 0 0 0 2px rgba(255, 220, 98, .44), 0 10px 18px rgba(0, 0, 0, .25); }
+.cara small { margin-top: 3px; font-size: clamp(.42rem, 1.65vmin, .56rem); line-height: 1.05; }
+.cara.presionado { background: radial-gradient(circle at 40% 30%, currentColor, #222a38 76%); color: #fff; }
+.espera { z-index: 4; background: rgba(8, 11, 19, .94); backdrop-filter: blur(16px); }
+.espera p { max-width: 32ch; line-height: 1.45; }
+.espera .boton { border-radius: 16px; box-shadow: 0 5px 0 #b8901a, 0 10px 26px rgba(255, 210, 63, .2); }
+.fuera { z-index: 5; }
+.panel { z-index: 8; padding-top: max(18px, env(safe-area-inset-top)); }
+
+@media (max-width: 700px) and (orientation: landscape) {
+  .control { padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+  .hombros { min-height: 52px; }
+  .info { gap: 4px; padding-inline: 7px; }
+  .info__espuma { max-width: 56px; }
+  .stick { width: calc(min(35vmin, 132px) * var(--tam)); }
+  .abxy { width: calc(min(49vmin, 184px) * var(--tam)); }
+  .cara small { font-size: .43rem; }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .hombros { min-height: 46px; }
+  .gatillo, .bumper { min-height: 36px; }
+  .gatillo { min-height: 42px; }
+  .stick, .stick--mirar { top: 65%; bottom: auto; }
+  .abxy { bottom: 4%; }
+  .centro { top: 55%; }
+}
