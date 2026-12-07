@@ -302,6 +302,6 @@ juego/
 Juego de humor con **personajes ficticios** y leyendas del folclor colombiano.
 No representa a ninguna persona real.
 
-Hecho con 💛💙❤️ por **Yilder Rodriguez** · CodeFusion YD
+Hecho con 💛💙❤️ por **Yilder Rodriguez** ·
 
 </div>
