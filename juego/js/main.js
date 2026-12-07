@@ -178,17 +178,19 @@ async function iniciar() {
 /* =====================================================================
    SALA: QR, código y jugadores
    ===================================================================== */
-async function irASala() {
+function irASala() {
   if (pantalla !== "portada" && pantalla !== "resultados") return;
   pintarLogros($("#logrosSala"));
   pintarAlbum($("#albumSala"));
-  await audio.desbloquear();
-  audio.efecto("clic", 0.7);
-  audio.musica("cumbia");
+  // Reanudar y arrancar la música en la misma activación del botón/tecla.
+  // Si se espera el Promise de resume(), algunos navegadores pierden el gesto.
+  void audio.desbloquear();
   pantalla = "sala";
   $("#portada").classList.add("oculto");
   $("#resultados").classList.add("oculto");
   $("#sala").classList.remove("oculto");
+  audio.efecto("clic", 0.7);
+  audio.musica("cumbia");
   pintarPuestos();
 }
 
@@ -411,6 +413,7 @@ $("#btnCopiar").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(`http://${$("#linkControl").textContent}`); $("#btnCopiar").textContent = "¡Copiado!"; } catch { /* */ }
 });
 window.addEventListener("keydown", (e) => {
+  if (pantalla === "portada" && e.code === "Enter") irASala();
   if (e.code === "Escape" && !pausaPorMouse) alternarPausa();
   if (pantalla === "sala" && e.code === "KeyK") agregarTeclado();
   if (pantalla === "sala" && e.code === "Enter" && jugadores.size) empezar();
