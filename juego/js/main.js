@@ -10,7 +10,7 @@ import { Control, teclaInicio, mandosConectados, mandoOprimioA } from "./entrada
 import { conectarPantalla, direccionControl } from "./red.js";
 import { crearModoEscape } from "./modos/escape.js";
 import { NIVELES_ESCAPE } from "./mundo/niveles.js";
-import { montarPanelAjustes, montarDificultad, alCambiarAjustes, AJUSTES } from "./ajustes.js";
+import { montarPanelAjustes, montarDificultad, alCambiarAjustes, guardarAjustes, AJUSTES } from "./ajustes.js";
 import { pintarLogros } from "./logros.js";
 import { pintarAlbum } from "./album.js";
 import {
@@ -190,7 +190,7 @@ function irASala() {
   $("#resultados").classList.add("oculto");
   $("#sala").classList.remove("oculto");
   audio.efecto("clic", 0.7);
-  audio.musica("cumbia");
+  audio.musicaAleatoria();
   pintarPuestos();
 }
 
@@ -413,11 +413,14 @@ $("#btnAudioSala").addEventListener("click", async () => {
   const boton = $("#btnAudioSala");
   boton.disabled = true;
   boton.textContent = "Activando sonido…";
+  // Un volumen guardado en cero deja la música muda aunque AudioContext esté activo.
+  if (Number(AJUSTES.musica) === 0) guardarAjustes({ musica: 0.7 });
   const activo = await audio.activar();
   boton.disabled = false;
-  boton.textContent = !audio.disponible("cumbia")
+  boton.textContent = !audio.hayMusica()
     ? "No se pudo cargar la música; revisa la conexión"
     : activo ? "🔊 Sonido activado" : "Toca otra vez para activar el sonido";
+  if (activo) audio.hablar("Sonido activado. ¡A jugar!", { pitch: 1, rate: 1 });
 });
 $("#btnCopiar").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(`http://${$("#linkControl").textContent}`); $("#btnCopiar").textContent = "¡Copiado!"; } catch { /* */ }
@@ -431,11 +434,11 @@ window.addEventListener("keydown", (e) => {
 
 // Algunos navegadores suspenden Web Audio después de una pestaña en segundo
 // plano. Reintentar en la siguiente interacción permite recuperar la música.
-const reanudarAudio = () => { void audio.desbloquear(); };
+const reanudarAudio = () => { void audio.desbloquear(true); };
 document.addEventListener("pointerdown", reanudarAudio, { capture: true, passive: true });
 document.addEventListener("keydown", reanudarAudio, { capture: true });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") reanudarAudio();
+  if (document.visibilityState === "visible") void audio.desbloquear();
 });
 
 // contador de FPS (si está prendido en Ajustes)

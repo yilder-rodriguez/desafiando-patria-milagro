@@ -203,17 +203,17 @@ El mirar con joystick tiene curva de respuesta (fino al apuntar, rápido a fondo
 
 ## 🎵 Música 100% colombiana
 Toda la música es **colombiana y original**, hecha con código (Python + NumPy), nada descargado:
-- **Cumbia** (gaita, tambor alegre, llamador y guache): en el menú y en La Candelaria; una versión oscura para la medianoche.
-- **Salsa caleña** (clave, campana, congas, piano montuno, bajo tumbao y metales): en Chapinero.
-- **Porro sabanero** (banda pelayera con bombo, platillos, trompetas y bombardino): cuando se sueltan los toros.
-- **Vallenato** (paseo, son y puya): de noche, y la puya rápida cuando se abre la estación.
-- **Champeta** y **joropo llanero** (arpa, cuatro y maracas): los tocan los músicos de la calle.
+- El menú, cada barrio y la estación escogen una pista al azar de toda la colección: cumbia, salsa, porro, vallenato, champeta y joropo. Se barajan en una bolsa para usar todas antes de repetir.
+- Los músicos y las chivas conservan sus bucles de cumbia, vallenato, champeta, salsa y joropo según el personaje.
 
 *No se usan canciones ni artistas reales (tienen derechos de autor). Todo es propio, al estilo de cada género.*
 
 **Efectos:**
 - **Saltos realistas:** raspón del tenis + el "¡jah!" del aliento + la ropa, y un golpe al caer.
 - Pasos en el andén, latidos, jadeo cuando te cansas, el pito del agente, el bramido del toro, el lamento de La Llorona y el golpe del susto.
+- El Doctor tiene frases aleatorias de parodia presidencial, pronunciadas por la voz sintética disponible en el navegador. Son líneas inventadas y no grabaciones ni citas reales de Abelardo de la Espriella.
+
+Las voces se generan en el navegador y las frases son originales del juego; no se descargan ni se imitan grabaciones de personas reales. La [política de Presidencia](https://dapre.presidencia.gov.co/dapre/politica-privacidad-condiciones-uso) pide autorización previa y escrita para reproducir sus contenidos.
 
 ---
 

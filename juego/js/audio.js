@@ -62,12 +62,23 @@ const ARCHIVOS = {
   clic: "audio/clic.mp3",
 };
 
+const PISTAS_MUSICALES = Object.freeze([
+  "vallenato", "vallenato_noche", "vallenato_puya", "cumbia", "cumbia_noche",
+  "champeta", "salsa", "porro", "joropo",
+]);
+
 export function crearAudio() {
   let ctx = null;
   let maestro, busMusica, duck;
   const buffers = {};
   let musica = null;
   let musicaPendiente = null;
+  let musicaAleatoriaActiva = false;
+  let bolsaMusical = [];
+  let ultimaPistaAleatoria = null;
+  let cargaCompleta = false;
+  let vozHabilitada = false;
+  let vozPendiente = null;
   let silencio = false;
 
   const nivelMusica = () => {
@@ -93,9 +104,10 @@ export function crearAudio() {
     busMusica.connect(duck).connect(maestro);
   };
 
-  const iniciarMusica = (nombre, fundido = 1.5) => {
+  const iniciarMusica = (nombre, fundido = 1.5, aleatoria = false) => {
     if (!ctx || ctx.state !== "running" || !buffers[nombre]) return false;
     if (musica?.nombre === nombre) {
+      musicaAleatoriaActiva = aleatoria;
       musicaPendiente = null;
       return true;
     }
@@ -110,15 +122,65 @@ export function crearAudio() {
     }
     const fuente = ctx.createBufferSource();
     fuente.buffer = buffers[nombre];
-    fuente.loop = true;
+    fuente.loop = !aleatoria;
     const ganancia = ctx.createGain();
     ganancia.gain.setValueAtTime(0, ctx.currentTime);
     ganancia.gain.linearRampToValueAtTime(1, ctx.currentTime + fundido);
     fuente.connect(ganancia).connect(busMusica);
     fuente.start();
     musica = { nombre, f: fuente, g: ganancia };
+    musicaAleatoriaActiva = aleatoria;
+    fuente.onended = () => {
+      if (musica?.f !== fuente) return;
+      musica = null;
+      if (musicaAleatoriaActiva) {
+        musicaPendiente = sacarPistaAleatoria();
+        if (musicaPendiente && ctx.state === "running") iniciarMusica(musicaPendiente, 1.5, true);
+      }
+    };
     musicaPendiente = null;
     return true;
+  };
+
+  const sacarPistaAleatoria = () => {
+    const disponibles = cargaCompleta ? PISTAS_MUSICALES.filter((nombre) => buffers[nombre]) : PISTAS_MUSICALES;
+    if (!disponibles.length) return null;
+    if (cargaCompleta) bolsaMusical = bolsaMusical.filter((nombre) => buffers[nombre]);
+    if (!bolsaMusical.length) {
+      bolsaMusical = [...disponibles];
+      for (let i = bolsaMusical.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bolsaMusical[i], bolsaMusical[j]] = [bolsaMusical[j], bolsaMusical[i]];
+      }
+      if (bolsaMusical.length > 1 && bolsaMusical[0] === ultimaPistaAleatoria) {
+        [bolsaMusical[0], bolsaMusical[1]] = [bolsaMusical[1], bolsaMusical[0]];
+      }
+    }
+    ultimaPistaAleatoria = bolsaMusical.shift();
+    return ultimaPistaAleatoria;
+  };
+
+  const pronunciar = (texto, { pitch = 1, rate = 1 } = {}) => {
+    const sintetizador = window.speechSynthesis;
+    const Utterance = window.SpeechSynthesisUtterance;
+    if (!sintetizador || !Utterance) return false;
+    try {
+      const voces = sintetizador.getVoices();
+      const voz = voces.find((v) => /^es-CO$/i.test(v.lang))
+        || voces.find((v) => /^es(-|_)/i.test(v.lang));
+      const frase = new Utterance(texto);
+      frase.voice = voz || null;
+      frase.lang = voz?.lang || "es-CO";
+      frase.pitch = Math.max(0.5, Math.min(1.5, pitch));
+      frase.rate = Math.max(0.7, Math.min(1.4, rate));
+      frase.volume = 0.85;
+      sintetizador.cancel();
+      sintetizador.speak(frase);
+      return true;
+    } catch (e) {
+      console.warn("No se pudo reproducir la voz del juego", e);
+      return false;
+    }
   };
 
   return {
@@ -149,26 +211,46 @@ export function crearAudio() {
         }
         progreso(++n / nombres.length);
       }));
+      cargaCompleta = true;
       // Un jugador puede entrar con el mando mientras se descargan los audios.
       // Si el navegador ya autorizó sonido, reproduce la pista que pidió la sala.
-      if (ctx?.state === "running" && musicaPendiente) iniciarMusica(musicaPendiente);
+      if (musicaAleatoriaActiva && musicaPendiente && !buffers[musicaPendiente]) {
+        bolsaMusical = [];
+        musicaPendiente = sacarPistaAleatoria();
+      }
+      if (ctx?.state === "running" && musicaPendiente) iniciarMusica(musicaPendiente, 1.5, musicaAleatoriaActiva);
     },
     disponible(nombre) { return Boolean(buffers[nombre]); },
-    async desbloquear() {
+    hayMusica() { return PISTAS_MUSICALES.some((nombre) => buffers[nombre]); },
+    async desbloquear(gestoUsuario = false) {
+      if (gestoUsuario) vozHabilitada = true;
       contexto();
-      if (!ctx) return false;
+      if (!ctx) {
+        if (vozHabilitada && vozPendiente && !silencio) {
+          const pendiente = vozPendiente;
+          vozPendiente = null;
+          pronunciar(pendiente.texto, pendiente);
+        }
+        return false;
+      }
       try {
         if (ctx.state !== "running") await ctx.resume();
       } catch (e) {
         // Un dispositivo de audio bloqueado no debe impedir iniciar el juego.
         console.warn("No se pudo activar el audio", e);
       }
-      if (ctx.state === "running" && musicaPendiente) iniciarMusica(musicaPendiente);
+      if (ctx.state === "running" && musicaPendiente) iniciarMusica(musicaPendiente, 1.5, musicaAleatoriaActiva);
+      if (vozHabilitada && vozPendiente && !silencio) {
+        const pendiente = vozPendiente;
+        vozPendiente = null;
+        pronunciar(pendiente.texto, pendiente);
+      }
       return ctx.state === "running";
     },
     musica(nombre, fundido = 1.5) {
       if (!ARCHIVOS[nombre]) return false;
       musicaPendiente = nombre;
+      musicaAleatoriaActiva = false;
       if (!buffers[nombre]) return false;
       if (!ctx || ctx.state !== "running") {
         // No intentar autoplay aquí: esta llamada puede venir del mando o del
@@ -176,10 +258,19 @@ export function crearAudio() {
         // ejecutan los toques/teclas del dispositivo que reproduce el juego.
         return false;
       }
-      return iniciarMusica(nombre, fundido);
+      return iniciarMusica(nombre, fundido, false);
+    },
+    musicaAleatoria(fundido = 1.5) {
+      const nombre = sacarPistaAleatoria();
+      if (!nombre) return null;
+      musicaPendiente = nombre;
+      musicaAleatoriaActiva = true;
+      if (buffers[nombre] && ctx?.state === "running") iniciarMusica(nombre, fundido, true);
+      return nombre;
     },
     pararMusica(fundido = 1) {
       musicaPendiente = null;
+      musicaAleatoriaActiva = false;
       if (!musica) return;
       const { f, g } = musica;
       const t = ctx.currentTime;
@@ -241,7 +332,14 @@ export function crearAudio() {
     },
     alternarSilencio() {
       contexto();
-      if (!ctx) return false;
+      if (!ctx) {
+        silencio = !silencio;
+        if (silencio) {
+          vozPendiente = null;
+          window.speechSynthesis?.cancel();
+        }
+        return silencio;
+      }
       // El primer toque en navegadores móviles debe activar el audio; no
       // convertir accidentalmente el botón 🔊 en un botón de silencio.
       if (ctx.state !== "running") {
@@ -249,15 +347,27 @@ export function crearAudio() {
         return silencio;
       }
       silencio = !silencio;
+      if (silencio) {
+        vozPendiente = null;
+        window.speechSynthesis?.cancel();
+      }
       maestro.gain.setTargetAtTime(silencio ? 0 : 0.85, ctx.currentTime, 0.1);
       return silencio;
     },
     async activar() {
-      contexto();
-      if (!ctx) return false;
       silencio = false;
+      contexto();
+      if (!ctx) return this.desbloquear(true);
       maestro.gain.setTargetAtTime(0.85, ctx.currentTime, 0.1);
-      return this.desbloquear();
+      return this.desbloquear(true);
+    },
+    hablar(texto, { pitch = 1, rate = 1 } = {}) {
+      if (silencio || !texto) return false;
+      if (!vozHabilitada) {
+        vozPendiente = { texto, pitch, rate };
+        return false;
+      }
+      return pronunciar(texto, { pitch, rate });
     },
   };
 }

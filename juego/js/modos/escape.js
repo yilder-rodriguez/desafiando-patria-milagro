@@ -22,22 +22,6 @@ import { compactar } from "../mundo/humanoide.js";
 import { liberar } from "../mundo/liberar.js";
 
 
-/** voz de El Doctor (la voz del navegador, en español) */
-function decir(texto, { pitch = 0.6, rate = 0.92 } = {}) {
-  try {
-    const s = window.speechSynthesis;
-    if (!s) return;
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(texto);
-    const voces = s.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("es"));
-    u.voice = voces.find((v) => /co|mx|us|419/i.test(v.lang)) || voces[0] || null;
-    u.lang = u.voice?.lang || "es-CO";
-    u.pitch = pitch;
-    u.rate = rate;
-    u.volume = 1;
-    s.speak(u);
-  } catch { /* sin voz: solo el letrero */ }
-}
 const PREGONES = [
   "¡Lleve el aguacate, a mil!", "¡Arepas, arepas calienticas!", "¡Minutos, minutos a doscientos!",
   "¡Mango biche con sal y limón!", "¡A la orden, veci! ¿Qué va a llevar?", "¡Lleve las empanadas, a dos mil!",
@@ -46,10 +30,18 @@ const PREGONES = [
 const GRITOS_POLICIA = ["¡Alto ahí!", "¡Quieto, policía!", "¡Deténgase!", "¡Por allá va!", "¡Pare, pare!"];
 const MAX_REFUERZOS = 4;
 const FRASES_DOCTOR = [
-  "¿Creíste que podías contra la Patria Milagro?",
-  "¡Aquí mando yo! ¡Atrápenlos!",
-  "Nadie se escapa de la Patria Milagro.",
-  "¿Ustedes otra vez? ¡Refuerzos, ya!",
+  "¿Creíste que podías desafiar al Estado? Te faltó el formulario de escapatoria.",
+  "¡Quieto! Su permiso para correr venció hace cinco segundos.",
+  "Orden presidencial: queda suspendida la persecución... durante la hora del tinto.",
+  "Esa arepa queda bajo custodia del Estado. Es por seguridad nacional.",
+  "¡Refuerzos! Y que alguien traiga el sello, que sin sello no hay captura.",
+  "La ley es dura, parcero, pero el trámite para escapar tiene tres pasos.",
+  "Queda usted detenido por correr sin radicar la solicitud correspondiente.",
+  "Yo no persigo a nadie: coordino una caminata institucional a toda velocidad.",
+  "El escape fue aprobado. Le falta una firma, dos copias y llegar a la estación.",
+  "¡Alto ahí! Este operativo tiene más vueltas que una fila en ventanilla.",
+  "Declaro oficialmente que ese escondite no aparece en el formulario.",
+  "No corra, ciudadano: el sistema está cargando su orden de captura.",
 ];
 
 export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicial = 0, alTerminar, alPausar }) {
@@ -220,7 +212,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         // los policías y el agente gritan cuando te ven
         if ((p.tipo === "policia" || p.tipo === "agente") && vozLibre <= 0 && !doctor) {
           vozLibre = 9 + Math.random() * 6;
-          decir(GRITOS_POLICIA[(Math.random() * GRITOS_POLICIA.length) | 0], { pitch: 1.0, rate: 1.15 });
+          audio.hablar(GRITOS_POLICIA[(Math.random() * GRITOS_POLICIA.length) | 0], { pitch: 1.0, rate: 1.15 });
         }
       },
     });
@@ -246,7 +238,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
 
     prepararMapa();
     hud.nivel(`Nivel ${idx + 1} · ${nivel.barrio}`, nivel.frase);
-    audio.musica(nivel.musica);
+    audio.musicaAleatoria();
     ciudad.volumen(mundo.noche ? 0.15 : 0.35);
     murmullo.volumen(mundo.noche ? 0.06 : 0.22);
     estado = "cuenta";
@@ -725,7 +717,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         // ¡si le cae cerca a El Doctor, sale corriendo!
         if (doctor && doctor.vida > 1 && doctor.modelo.grupo.position.distanceTo(pos) < 6) {
           doctor.vida = 0.8;
-          decir("¡Esto no se queda así!", { pitch: 0.7, rate: 1.1 });
+          audio.hablar("¡Esto no se queda así!", { pitch: 0.7, rate: 1.1 });
           if (j) { j.puntos += 300; hud.aviso(j.i, "🕴️ ¡EL DOCTOR HUYÓ!", "+300", 2200); ganarLogro("sindoctor", j.d.nombre); }
         }
       });
@@ -810,7 +802,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       v.pregon = (v.pregon || Math.random() * 10) - dt;
       if (v.pregon > 0 || vozLibre > 0 || doctor) continue;
       if (js.some((j) => !j.fuera && !j.salvo && Math.hypot(j.fp.pos.x - v.x, j.fp.pos.z - v.z) < 7)) {
-        decir(PREGONES[(Math.random() * PREGONES.length) | 0], { pitch: 1.1 + Math.random() * 0.3, rate: 1.1 });
+        audio.hablar(PREGONES[(Math.random() * PREGONES.length) | 0], { pitch: 1.1 + Math.random() * 0.3, rate: 1.1 });
         v.pregon = 30;
         vozLibre = 6;
       }
@@ -947,8 +939,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         if (j.noqueados >= 10) ganarLogro("cazador", j.d.nombre);
         if (p.refuerzo) ganarLogro("doctor", j.d.nombre);
       }
-      if (leyenda && vozLibre <= 0) { decir({ llorona: "¡Ay, mis hijos!", patasola: "¡Grrr, ya volveré!", mohan: "¡Me las pagarán!", sombreron: "Esto no ha terminado…" }[p.tipo], { pitch: 0.5, rate: 0.9 }); vozLibre = 5; }
-      else if ((p.tipo === "policia" || p.tipo === "agente") && vozLibre <= 0) { decir("¡Ay, me noquearon!", { pitch: 1.1, rate: 1.2 }); vozLibre = 5; }
+      if (leyenda && vozLibre <= 0) { audio.hablar({ llorona: "¡Ay, mis hijos!", patasola: "¡Grrr, ya volveré!", mohan: "¡Me las pagarán!", sombreron: "Esto no ha terminado…" }[p.tipo], { pitch: 0.5, rate: 0.9 }); vozLibre = 5; }
+      else if ((p.tipo === "policia" || p.tipo === "agente") && vozLibre <= 0) { audio.hablar("¡Ay, me noquearon!", { pitch: 1.1, rate: 1.2 }); vozLibre = 5; }
     }
     return ko;
   }
@@ -1024,8 +1016,8 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     const frase = FRASES_DOCTOR[(Math.random() * FRASES_DOCTOR.length) | 0];
     doctor = { modelo, luz, vida: 7, objetivo: j.fp };
     audio.efecto("doctor", 0.9);
-    setTimeout(() => decir(frase), 900);
-    for (const o of js) if (!o.fuera) hud.aviso(o.i, "🕴️ EL DOCTOR", `«${frase}»`, 4200);
+    setTimeout(() => audio.hablar(frase, { pitch: 0.72, rate: 0.95 }), 900);
+    for (const o of js) if (!o.fuera) hud.aviso(o.i, "🕴️ EL DOCTOR · PARODIA", `Voz sintética ficticia: «${frase}»`, 5200);
     // refuerzos
     for (const lado of [-1.6, 1.6]) {
       const q = pos.clone().add(new THREE.Vector3(-frente.z * lado, 0, frente.x * lado));
@@ -1049,7 +1041,7 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
     estado = "estacion";
     audio.efecto("estacion", 1);
     audio.efecto("nivel", 0.7);
-    audio.musica("vallenato_puya");          // ¡a correr con puya!
+    audio.musicaAleatoria();                  // otra pista original al abrir la estación
     hud.mensaje("¡LA ESTACIÓN ESTÁ ABIERTA!", "Sigan la flecha y la luz verde. Ellos ahora corren más…", 4000);
     for (const p of perseguidores.lista) {
       p.cfg = { ...p.cfg, persigue: p.cfg.persigue * 1.12, vista: p.cfg.vista * 1.3 };
