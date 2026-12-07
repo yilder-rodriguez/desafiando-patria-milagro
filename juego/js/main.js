@@ -409,6 +409,16 @@ document.addEventListener("pointerlockchange", () => {
   if (!bloqueado && pantalla === "juego" && !motor.pausado) { pausaPorMouse = true; alternarPausa(); setTimeout(() => (pausaPorMouse = false), 300); }
 });
 $("#btnSonido").addEventListener("click", () => ($("#btnSonido").textContent = audio.alternarSilencio() ? "🔇" : "🔊"));
+$("#btnAudioSala").addEventListener("click", async () => {
+  const boton = $("#btnAudioSala");
+  boton.disabled = true;
+  boton.textContent = "Activando sonido…";
+  const activo = await audio.activar();
+  boton.disabled = false;
+  boton.textContent = !audio.disponible("cumbia")
+    ? "No se pudo cargar la música; revisa la conexión"
+    : activo ? "🔊 Sonido activado" : "Toca otra vez para activar el sonido";
+});
 $("#btnCopiar").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(`http://${$("#linkControl").textContent}`); $("#btnCopiar").textContent = "¡Copiado!"; } catch { /* */ }
 });

@@ -70,6 +70,11 @@ export function crearAudio() {
   let musicaPendiente = null;
   let silencio = false;
 
+  const nivelMusica = () => {
+    const valor = Number(AJUSTES.musica);
+    return Number.isFinite(valor) ? Math.max(0, Math.min(1, valor)) : 0.7;
+  };
+
   const contexto = () => {
     if (ctx) return;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -82,10 +87,38 @@ export function crearAudio() {
     maestro.gain.value = 0.85;
     maestro.connect(ctx.destination);
     busMusica = ctx.createGain();
-    busMusica.gain.value = 0.55 * (AJUSTES.musica ?? 0.7) / 0.7;
+    busMusica.gain.value = 0.55 * nivelMusica() / 0.7;
     // "duck": baja la música de fondo cuando estás cerca de un músico de la calle
     duck = ctx.createGain();
     busMusica.connect(duck).connect(maestro);
+  };
+
+  const iniciarMusica = (nombre, fundido = 1.5) => {
+    if (!ctx || ctx.state !== "running" || !buffers[nombre]) return false;
+    if (musica?.nombre === nombre) {
+      musicaPendiente = null;
+      return true;
+    }
+    if (musica) {
+      const anterior = musica;
+      const t = ctx.currentTime;
+      anterior.g.gain.cancelScheduledValues(t);
+      anterior.g.gain.setValueAtTime(anterior.g.gain.value, t);
+      anterior.g.gain.linearRampToValueAtTime(0, t + fundido);
+      anterior.f.stop(t + fundido + 0.05);
+      musica = null;
+    }
+    const fuente = ctx.createBufferSource();
+    fuente.buffer = buffers[nombre];
+    fuente.loop = true;
+    const ganancia = ctx.createGain();
+    ganancia.gain.setValueAtTime(0, ctx.currentTime);
+    ganancia.gain.linearRampToValueAtTime(1, ctx.currentTime + fundido);
+    fuente.connect(ganancia).connect(busMusica);
+    fuente.start();
+    musica = { nombre, f: fuente, g: ganancia };
+    musicaPendiente = null;
+    return true;
   };
 
   return {
@@ -116,46 +149,37 @@ export function crearAudio() {
         }
         progreso(++n / nombres.length);
       }));
+      // Un jugador puede entrar con el mando mientras se descargan los audios.
+      // Si el navegador ya autorizó sonido, reproduce la pista que pidió la sala.
+      if (ctx?.state === "running" && musicaPendiente) iniciarMusica(musicaPendiente);
     },
+    disponible(nombre) { return Boolean(buffers[nombre]); },
     async desbloquear() {
       contexto();
-      if (!ctx || ctx.state === "running") return Boolean(ctx);
+      if (!ctx) return false;
       try {
-        await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 800))]);
+        if (ctx.state !== "running") await ctx.resume();
       } catch (e) {
         // Un dispositivo de audio bloqueado no debe impedir iniciar el juego.
         console.warn("No se pudo activar el audio", e);
       }
+      if (ctx.state === "running" && musicaPendiente) iniciarMusica(musicaPendiente);
       return ctx.state === "running";
     },
     musica(nombre, fundido = 1.5) {
-      if (!ctx || !buffers[nombre]) return;
-      if (musica?.nombre === nombre) return;
-      // En Safari/Firefox móvil el contexto puede seguir suspendido justo
-      // después del toque. Conserva la pista solicitada y arráncala al reanudar.
-      if (ctx.state !== "running") {
-        musicaPendiente = nombre;
-        void ctx.resume().then(() => {
-          if (ctx.state === "running" && musicaPendiente === nombre) {
-            musicaPendiente = null;
-            this.musica(nombre, fundido);
-          }
-        }).catch((e) => console.warn("No se pudo iniciar la música", e));
-        return;
+      if (!ARCHIVOS[nombre]) return false;
+      musicaPendiente = nombre;
+      if (!buffers[nombre]) return false;
+      if (!ctx || ctx.state !== "running") {
+        // No intentar autoplay aquí: esta llamada puede venir del mando o del
+        // celular y no cuenta como gesto del navegador. `desbloquear()` la
+        // ejecutan los toques/teclas del dispositivo que reproduce el juego.
+        return false;
       }
-      musicaPendiente = null;
-      this.pararMusica(fundido);
-      const f = ctx.createBufferSource();
-      f.buffer = buffers[nombre];
-      f.loop = true;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, ctx.currentTime);
-      g.gain.linearRampToValueAtTime(1, ctx.currentTime + fundido);
-      f.connect(g).connect(busMusica);
-      f.start();
-      musica = { nombre, f, g };
+      return iniciarMusica(nombre, fundido);
     },
     pararMusica(fundido = 1) {
+      musicaPendiente = null;
       if (!musica) return;
       const { f, g } = musica;
       const t = ctx.currentTime;
@@ -211,13 +235,29 @@ export function crearAudio() {
       if (duck && ctx) duck.gain.setTargetAtTime(f, ctx.currentTime, 0.25);
     },
     volumenMusica(v) {
-      if (busMusica && ctx) busMusica.gain.setTargetAtTime(0.55 * v / 0.7, ctx.currentTime, 0.1);
+      const nivel = Number(v);
+      const seguro = Number.isFinite(nivel) ? Math.max(0, Math.min(1, nivel)) : nivelMusica();
+      if (busMusica && ctx) busMusica.gain.setTargetAtTime(0.55 * seguro / 0.7, ctx.currentTime, 0.1);
     },
     alternarSilencio() {
+      contexto();
       if (!ctx) return false;
+      // El primer toque en navegadores móviles debe activar el audio; no
+      // convertir accidentalmente el botón 🔊 en un botón de silencio.
+      if (ctx.state !== "running") {
+        void this.activar();
+        return silencio;
+      }
       silencio = !silencio;
       maestro.gain.setTargetAtTime(silencio ? 0 : 0.85, ctx.currentTime, 0.1);
       return silencio;
+    },
+    async activar() {
+      contexto();
+      if (!ctx) return false;
+      silencio = false;
+      maestro.gain.setTargetAtTime(0.85, ctx.currentTime, 0.1);
+      return this.desbloquear();
     },
   };
 }
