@@ -13,6 +13,7 @@
 """
 import asyncio
 import json
+import os
 import random
 import socket
 from contextlib import asynccontextmanager
@@ -61,9 +62,11 @@ async def sin_cache_vieja(request: Request, call_next):
     se guarda un día porque pesa más y casi no cambia."""
     resp = await call_next(request)
     ruta = request.url.path
-    if ruta.startswith("/audio/"):
+    if ruta.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-store"
+    elif ruta.startswith("/audio/"):
         resp.headers["Cache-Control"] = "public, max-age=86400"
-    elif not ruta.startswith("/api/"):
+    else:
         resp.headers["Cache-Control"] = "no-cache"
     return resp
 
@@ -140,7 +143,12 @@ def info(request: Request):
 
 @app.get("/api/salud")
 def salud():
-    return {"ok": True, "version": VERSION}
+    return {
+        "ok": True,
+        "version": VERSION,
+        "commit": os.environ.get("RENDER_GIT_COMMIT", "")[:7],
+        "branch": os.environ.get("RENDER_GIT_BRANCH", ""),
+    }
 
 
 # ----------------------------------------------------------------------------
