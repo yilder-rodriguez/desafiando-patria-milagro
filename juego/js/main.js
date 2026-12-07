@@ -419,6 +419,15 @@ window.addEventListener("keydown", (e) => {
   if (pantalla === "sala" && e.code === "Enter" && jugadores.size) empezar();
 });
 
+// Algunos navegadores suspenden Web Audio después de una pestaña en segundo
+// plano. Reintentar en la siguiente interacción permite recuperar la música.
+const reanudarAudio = () => { void audio.desbloquear(); };
+document.addEventListener("pointerdown", reanudarAudio, { capture: true, passive: true });
+document.addEventListener("keydown", reanudarAudio, { capture: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") reanudarAudio();
+});
+
 // contador de FPS (si está prendido en Ajustes)
 setInterval(() => {
   const el = $("#fps");

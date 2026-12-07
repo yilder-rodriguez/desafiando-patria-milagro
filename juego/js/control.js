@@ -101,7 +101,7 @@ function conectar(sala, nombre) {
 const enviar = (d) => ws?.readyState === 1 && ws.send(JSON.stringify(d));
 
 /* ---------------- ajustes del celular (se guardan) ---------------- */
-const aj = { sens: 1, mirar: "arrastre", invertir: false, vibrar: true, tam: 1 };
+const aj = { sens: 1, mirar: "joystick", invertir: false, vibrar: true, tam: 1 };
 try { Object.assign(aj, JSON.parse(localStorage.getItem("ajustesControl") || "{}")); } catch { /* */ }
 function guardarAj() {
   try { localStorage.setItem("ajustesControl", JSON.stringify(aj)); } catch { /* */ }
@@ -114,6 +114,9 @@ function guardarAj() {
   document.querySelectorAll("[data-mirar]").forEach((b) => b.classList.toggle("activo", b.dataset.mirar === aj.mirar));
   $("#zonaMirar").classList.toggle("modo-joystick", aj.mirar === "joystick");
   $("#ayudaMirar").textContent = aj.mirar === "joystick" ? "Joystick para mirar" : "Arrastra aquí para mirar";
+  $("#ayudaControl").textContent = aj.mirar === "joystick"
+    ? "Stick izquierdo: moverte · derecho: mirar · ABXY: acciones · gatillos: correr y linterna"
+    : "Stick izquierdo: moverte · arrastra a la derecha para mirar · ABXY: acciones · gatillos: correr y linterna";
   $("#control").style.setProperty("--tam", aj.tam);
 }
 $("#aSens").addEventListener("input", (e) => { aj.sens = Number(e.target.value); guardarAj(); });

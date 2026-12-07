@@ -482,7 +482,11 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
         j.fp.quieto = false;
         j.fp.pos.set(e.pos.x, 0, e.pos.z);
         j.fp.brazos.visible = false;
-        j.fp.camara.position.set(e.pos.x + Math.sin(e.rumbo) * 0.35, e.tipo === "caneca" ? 1.25 : 1.6, e.pos.z + Math.cos(e.rumbo) * 0.35);
+        // La caneca es una caja sólida; dejar la cámara en su centro la metía
+        // dentro de la geometría. La ponemos frente a la salida y miramos afuera.
+        const distanciaVista = e.tipo === "caneca" ? 0.95 : 0.35;
+        j.fp.camara.position.set(e.pos.x + Math.sin(e.rumbo) * distanciaVista, e.tipo === "caneca" ? 1.25 : 1.6, e.pos.z + Math.cos(e.rumbo) * distanciaVista);
+        if (e.tipo === "caneca") j.fp.camara.rotation.set(0, e.rumbo + Math.PI, 0);
         j.fp.energia = Math.min(1, j.fp.energia + dt * 0.15);
         recargar(j, dt);
         // ¿te vieron entrar? ese perseguidor viene a sacarte…

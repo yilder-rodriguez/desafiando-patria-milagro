@@ -266,8 +266,8 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.15); b
 .logros li small { font-size: .7rem; opacity: .75; }
 /* escondido / rescate */
 .vista__rendija { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .3s;
-  background: linear-gradient(#000 0 34%, transparent 40% 60%, #000 66% 100%); }
-.vista.escondido .vista__rendija { opacity: .92; }
+  background: linear-gradient(#000 0 12%, transparent 24% 76%, #000 88% 100%); }
+.vista.escondido .vista__rendija { opacity: .58; }
 .vista__rescate { position: absolute; left: 50%; top: 58%; translate: -50% 0; width: 180px; height: 10px; border-radius: 10px; background: rgba(0,0,0,.6); border: 2px solid #4cff7a; overflow: hidden; display: none; }
 .vista__rescate i { display: block; height: 100%; background: #4cff7a; transform-origin: left; }
 .vista.rescatando .vista__rescate { display: block; }

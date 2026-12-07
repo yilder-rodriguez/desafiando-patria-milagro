@@ -67,6 +67,7 @@ export function crearAudio() {
   let maestro, busMusica, duck;
   const buffers = {};
   let musica = null;
+  let musicaPendiente = null;
   let silencio = false;
 
   const contexto = () => {
@@ -130,6 +131,19 @@ export function crearAudio() {
     musica(nombre, fundido = 1.5) {
       if (!ctx || !buffers[nombre]) return;
       if (musica?.nombre === nombre) return;
+      // En Safari/Firefox móvil el contexto puede seguir suspendido justo
+      // después del toque. Conserva la pista solicitada y arráncala al reanudar.
+      if (ctx.state !== "running") {
+        musicaPendiente = nombre;
+        void ctx.resume().then(() => {
+          if (ctx.state === "running" && musicaPendiente === nombre) {
+            musicaPendiente = null;
+            this.musica(nombre, fundido);
+          }
+        }).catch((e) => console.warn("No se pudo iniciar la música", e));
+        return;
+      }
+      musicaPendiente = null;
       this.pararMusica(fundido);
       const f = ctx.createBufferSource();
       f.buffer = buffers[nombre];

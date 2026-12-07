@@ -80,8 +80,10 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche, perf
     b.rotation.set(0.12, -lado * 0.12, 0);
     return b;
   };
-  brazos.scale.setScalar(0.62);
-  brazos.position.set(0.02, -0.05, 0);
+  // Mantener las manos fuera del centro de la cámara: estaban tan cerca del
+  // plano de visión que ocupaban casi toda la pantalla en algunos móviles.
+  brazos.scale.setScalar(0.46);
+  brazos.position.set(0.02, -0.17, -0.24);
   const brazoI = hacerBrazo(-1);
   const brazoD = hacerBrazo(1);
   brazos.add(brazoI, brazoD);
@@ -324,7 +326,7 @@ export function crearJugadorFP({ scene, mundo, color, indice, audio, noche, perf
       brazoD.position.set(0.2 + swing * 0.3, -0.24 - Math.abs(swing) * 0.4 + (this.corriendo ? 0.03 : 0), -0.12 - swing);
       brazoI.rotation.x = 0.12 + (this.corriendo ? Math.sin(this.fase) * 0.35 : 0) + (this.enSuelo ? 0 : 0.5);
       brazoD.rotation.x = 0.12 - (this.corriendo ? Math.sin(this.fase) * 0.35 : 0) + (this.enSuelo ? 0 : 0.5);
-      brazos.position.y = -0.05 - this.caida * 0.6;
+      brazos.position.y = -0.17 - this.caida * 0.6;
 
       /* --- cuerpo para los demás --- */
       modelo.grupo.position.copy(this.pos);
