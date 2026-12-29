@@ -141,7 +141,17 @@ export function crearModoEscape({ motor, audio, red, hud, jugadores, nivelInicia
       j.fp.modelo.grupo.visible = !j.fuera;
     }
     // la pantalla se parte en tantas vistas como jugadores
-    motor.dividir(js.map((j) => j.fp.camara));
+    const vistas = motor.dividir(js.map((j) => j.fp.camara));
+    // en pantalla dividida cada jugador necesita SU sombra (y su lluvia): se recalculan por vista
+    if (vistas.length > 1) {
+      if (vistas.length > 2) mundo.sol.shadow.mapSize.set(1024, 1024);
+      for (const v of vistas) {
+        v.antesDeDibujar = () => {
+          mundo.centrarEn(v.camara.position);
+          motor.renderer.shadowMap.needsUpdate = mundo.sol.castShadow;
+        };
+      }
+    }
     hud.prepararVistas(motor.rectangulosHud(), js.map((j) => j.d));
 
     // arepas regadas por el barrio

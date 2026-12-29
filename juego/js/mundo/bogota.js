@@ -7,8 +7,7 @@
    carros parqueados, carretas de vendedores, grafitis y faroles.
    ===================================================================== */
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { mat } from "./personajes.js";
 import { crearObstaculo, texturaTexto } from "./objetos.js";
 
@@ -434,14 +433,17 @@ export function crearBogota(scene, cfg) {
   scene.fog = new THREE.Fog(colorNiebla, noche ? 8 : 25, noche ? 75 : cfg.hora === "lluvia" ? 110 : 190);
   scene.background = new THREE.Color(colorNiebla);
 
-  // luz ambiente "de verdad" (reflejos suaves en carros, vidrios y caras)
+  // luz ambiente que sale del PROPIO cielo del barrio (sombras azuladas de día, rosadas al atardecer)
   let entorno = null;
   if (cfg.renderer) {
     const pmrem = new THREE.PMREMGenerator(cfg.renderer);
-    entorno = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({ map: cielo.material.map, side: THREE.BackSide }));
+    entorno = pmrem.fromScene(new THREE.Scene().add(bola), 0.02).texture;
+    bola.geometry.dispose();
+    bola.material.dispose();
     pmrem.dispose();
     scene.environment = entorno;
-    scene.environmentIntensity = noche ? 0.12 : cfg.hora === "lluvia" ? 0.35 : 0.5;
+    scene.environmentIntensity = noche ? 1 : 0.6;
   }
 
   const sol = new THREE.DirectionalLight(noche ? 0x6a7aff : cfg.hora === "atardecer" ? 0xffa070 : 0xfff0dc, noche ? 0.35 : cfg.hora === "lluvia" ? 0.9 : 2.2);
@@ -449,9 +451,10 @@ export function crearBogota(scene, cfg) {
   sol.castShadow = !noche;
   sol.shadow.mapSize.set(2048, 2048);
   Object.assign(sol.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
-  sol.shadow.bias = -0.0005;
+  sol.shadow.bias = -0.0003;
+  sol.shadow.normalBias = 0.04;
   raiz.add(sol, sol.target);
-  raiz.add(new THREE.HemisphereLight(noche ? 0x34407a : 0xd8e4ff, noche ? 0x15121c : 0x5a4c40, noche ? 0.55 : 1.0));
+  raiz.add(new THREE.HemisphereLight(noche ? 0x34407a : 0xd8e4ff, noche ? 0x15121c : 0x5a4c40, noche ? 1.7 : cfg.hora === "tarde" ? 0.8 : 1.1));
 
   /* ---------- suelo: calles y andenes ---------- */
   const piso = new THREE.Mesh(
@@ -549,9 +552,12 @@ export function crearBogota(scene, cfg) {
       const nucleo = MANZANA - ANDEN * 2;
       solido(cx, cz, nucleo, nucleo);
       for (const lado of [0, 1, 2, 3]) {
-        let s = -nucleo / 2;
-        while (s < nucleo / 2 - 1) {
-          const ancho = Math.min(nucleo / 2 - s, 5 + Math.random() * 4);
+        // las esquinas son de los lados 0 y 1: si los otros también las ocupan,
+        // quedan dos paredes en el mismo sitio y salen rayas que titilan
+        const fin = lado < 2 ? nucleo / 2 : nucleo / 2 - 7;
+        let s = -fin;
+        while (s < fin - 1) {
+          const ancho = Math.min(fin - s, 5 + Math.random() * 4);
           // de vez en cuando se cuela una casa de otra zona (como en la Bogotá real)
           const e = Math.random() < 0.15 ? ["colonial", "ladrillo", "concreto"][(Math.random() * 3) | 0] : zona;
           const opciones = materiales.filter((m) => m.e === e);
@@ -1106,6 +1112,11 @@ export function crearBogota(scene, cfg) {
       }
       return new THREE.Vector3(centroCalle(0), 0, centroCalle(0));
     },
+    /** la sombra del sol y la lluvia siguen a quien mira (en pantalla dividida, una vez por vista) */
+    centrarEn(p) {
+      centrarSombra(sol, p);
+      lluvia?.position.set(p.x, 0, p.z);
+    },
     actualizar(t, centro) {
       const dt = Math.min(0.1, Math.max(0, t - (tAnterior ?? t)));
       tAnterior = t;
@@ -1120,11 +1131,8 @@ export function crearBogota(scene, cfg) {
       });
       if (halos) halos.material.opacity = (noche ? 0.55 : 0.3) * (0.85 + 0.15 * Math.sin(t * 6));
       if (polvora) animarPolvora(polvora, dt, centro, api);
-      // la sombra del sol sigue a los jugadores
-      sol.position.set(centro.x - 40, 60, centro.z + 25);
-      sol.target.position.set(centro.x, 0, centro.z);
+      api.centrarEn(centro);
       if (lluvia) {
-        lluvia.position.set(centro.x, 0, centro.z);
         const p = lluvia.geometry.attributes.position;
         for (let i = 0; i < p.count; i += 2) {
           let y = p.getY(i) - 0.7;
@@ -1239,6 +1247,22 @@ function crearParadero(noche) {
   return g;
 }
 
+/** mueve la sombra de a un píxel exacto del mapa: así no titila al caminar */
+const DIR_SOL = new THREE.Vector3(-40, 60, 25);
+const aMundo = new THREE.Matrix4().lookAt(DIR_SOL, new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
+const aLuz = aMundo.clone().invert();
+const pSombra = new THREE.Vector3();
+function centrarSombra(sol, centro) {
+  const cam = sol.shadow.camera;
+  const pixel = (cam.right - cam.left) / sol.shadow.mapSize.x;
+  pSombra.set(centro.x, 0, centro.z).applyMatrix4(aLuz);
+  pSombra.x = Math.round(pSombra.x / pixel) * pixel;
+  pSombra.y = Math.round(pSombra.y / pixel) * pixel;
+  pSombra.applyMatrix4(aMundo);
+  sol.target.position.copy(pSombra);
+  sol.position.copy(pSombra).add(DIR_SOL);
+}
+
 /** une geometrías por trozos del mapa (cada trozo se puede recortar si no se ve) */
 const TROZO = 102;
 function porTrozos(raiz, geos, material, { sombra = false, recibe = false } = {}) {
@@ -1255,7 +1279,7 @@ function porTrozos(raiz, geos, material, { sombra = false, recibe = false } = {}
   for (const lista of cubetas.values()) {
     // todas deben tener los mismos atributos e índices para unirse
     const iguales = lista.map((g) => (g.index ? g.toNonIndexed() : g));
-    const m = new THREE.Mesh(mergeGeometries(iguales), material);
+    const m = new THREE.Mesh(mergeVertices(mergeGeometries(iguales)), material);
     m.castShadow = sombra;
     m.receiveShadow = recibe;
     m.geometry.computeBoundingSphere();
@@ -1280,7 +1304,7 @@ export function hornear(grupo) {
   });
   const salida = new THREE.Group();
   for (const [m, { geos, sombra, recibe }] of porMaterial) {
-    const malla = new THREE.Mesh(mergeGeometries(geos), m);
+    const malla = new THREE.Mesh(mergeVertices(mergeGeometries(geos)), m);
     malla.castShadow = sombra;
     malla.receiveShadow = recibe;
     salida.add(malla);
